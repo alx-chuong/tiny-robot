@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["dmg"],
+    "icon": ["icons/icon.icns"],
+    "macOS": {
+      "minimumSystemVersion": "13.3"
+    },
+    "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "notices/THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
+      "../.tools/llama/b11669-macos-arm64/LICENSE": "runtime/macos/LICENSE",
+      "../.tools/llama/b11669-macos-arm64/llama-server": "runtime/macos/llama-server",
+      "../.tools/llama/b11669-macos-arm64/libllama-server-impl.dylib": "runtime/macos/libllama-server-impl.dylib",
+      "../.tools/llama/b11669-macos-arm64/libllama-common.0.7.0.dylib": "runtime/macos/libllama-common.0.dylib",
+      "../.tools/llama/b11669-macos-arm64/libllama.0.7.0.dylib": "runtime/macos/libllama.0.dylib",
+      "../.tools/llama/b11669-macos-arm64/libmtmd.0.7.0.dylib": "runtime/macos/libmtmd.0.dylib",
+      "../.tools/llama/b11669-macos-arm64/libggml.0.27.0.dylib": "runtime/macos/libggml.0.dylib",
+      "../.tools/llama/b11669-macos-arm64/libggml-base.0.27.0.dylib": "runtime/macos/libggml-base.0.dylib",
+      "../.tools/llama/b11669-macos-arm64/libggml-blas.0.27.0.dylib": "runtime/macos/libggml-blas.0.dylib",
+      "../.tools/llama/b11669-macos-arm64/libggml-cpu.0.27.0.dylib": "runtime/macos/libggml-cpu.0.dylib",
+      "../.tools/llama/b11669-macos-arm64/libggml-metal.0.27.0.dylib": "runtime/macos/libggml-metal.0.dylib",
+      "../.tools/llama/b11669-macos-arm64/libggml-rpc.0.27.0.dylib": "runtime/macos/libggml-rpc.0.dylib"
+    }
+  }
+}

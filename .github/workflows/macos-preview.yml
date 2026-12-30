@@ -1,0 +1,55 @@
+name: macOS preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      live_inference:
+        description: Download the pinned 2.50 GB Qwen model and smoke-test CPU inference
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  apple-silicon:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: |
+          test "$(uname -m)" = arm64
+          rustup show
+          npm ci --ignore-scripts
+          npm run check
+          npm run fixture
+      - run: npm run fetch:artifacts -- llama-macos-arm64
+      - run: npm run build && npm run test:native -- --locked
+      - name: Build the test DMG
+        env:
+          APPLE_SIGNING_IDENTITY: '-'
+        run: npm run package:macos -- --ci -- --locked
+      - name: Mount, copy, and launch the app
+        run: bash scripts/check-macos-bundle.sh
+      - name: Smoke-test bundled CPU inference
+        if: inputs.live_inference
+        run: |
+          npm run fetch:artifacts -- qwen3-4b-q4_k_m
+          npm run smoke:inference -- --config macos-qwen-cpu --set basic --cases clear-delivery --repeats 1 \
+            --profile --require-pass --runtime-dir "$RUNNER_TEMP/tiny-robot-test/Tiny Robot.app/Contents/Resources/runtime/macos"
+      - name: Upload test files
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tiny-robot-macos-arm64-test
+          path: |
+            src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+            output/macos-preview/
+            output/basic-smoke-*.json
+          if-no-files-found: warn
+          retention-days: 7

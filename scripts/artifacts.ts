@@ -1,6 +1,5 @@
-// Developer copies of the two catalog models and their Windows runtimes,
+// Developer copies of the two catalog models and supported runtimes,
 // pinned by immutable URL, byte length and SHA-256.
-// Only Windows x64 runtimes are pinned; other targets remain unpinned.
 
 export type Artifact = Readonly<{
   id: string; kind: "runtime" | "model"; url: string; bytes: number; sha256: string;
@@ -8,6 +7,7 @@ export type Artifact = Readonly<{
 }>;
 
 export const RUNTIME_BUILD = "b11669";
+export const MACOS_RUNTIME_ID = "llama-macos-arm64";
 
 export const artifacts: readonly Artifact[] = [
   {
@@ -37,5 +37,12 @@ export const artifacts: readonly Artifact[] = [
     bytes: 5154941280, sha256: "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
     path: "models/gemma-4-E4B_q4_0-it.gguf", source: "google/gemma-4-E4B-it-qat-q4_0-gguf revision 4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
     license: "Apache-2.0",
+  },
+  {
+    id: MACOS_RUNTIME_ID, kind: "runtime",
+    url: "https://github.com/ggml-org/llama.cpp/releases/download/b11669/llama-b11669-bin-macos-arm64.tar.gz",
+    bytes: 12191582, sha256: "dbed55493d72bc1ba2babc8770d669c2289b5bc4ee9fb2a4dfc158d45b7d13fd",
+    path: ".tools/llama/b11669-macos-arm64", source: "ggml-org/llama.cpp release b11669 (v0.7.0), commit 620d2225cc436ab0b001e3200e590e3b286ef9ab",
+    license: "MIT",
   },
 ];

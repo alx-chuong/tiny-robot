@@ -440,7 +440,7 @@ export function App() {
         <span className="lesson-title"><span className="lesson">{replay ? "Replay · " : ""}{view.number === null ? "" : `${String(view.number).padStart(2, "0")} / `}{view.title}</span>
           <span id="lesson-note" className="lesson-note">{pickerNote}</span></span>
       </div>
-      <div className="model-toolbar"><span className="badge">{replay ? `Replay · ${replay.record.model.name}` : runtime && running ? `${running.name} · ${runtime.backend === "vulkan" ? "Graphics card" : "Processor"} · ×${running.multiplier.toFixed(1)}` : "No model loaded"}</span>
+      <div className="model-toolbar"><span className="badge">{replay ? `Replay · ${replay.record.model.name}` : runtime && running ? `${running.name} · ${runtime.backend === "vulkan" || runtime.backend === "metal" ? "Graphics card" : "Processor"} · ×${running.multiplier.toFixed(1)}` : "No model loaded"}</span>
         {isNative() && <button className="link" disabled={busy || replay !== null || modelWorking} onClick={() => setManage(x => !x)}>Models</button>}</div>
     </header>
     {notice && <p className="notice" role="status">{notice} <button className="link" onClick={() => setNotice(null)}>Dismiss</button></p>}

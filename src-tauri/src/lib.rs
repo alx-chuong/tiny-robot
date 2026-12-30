@@ -89,8 +89,7 @@ async fn remove_model(host: State<'_, Host>, id: String) -> Result<(), String> {
     download::remove(&host.models(), model)
 }
 
-// Vulkan first; the CPU runtime is the fallback when Vulkan fails to load or
-// pass the readiness check.
+// Use the platform's accelerated backend first, then CPU if it fails readiness.
 #[tauri::command]
 async fn load_model(host: State<'_, Host>, id: String, operation_id: String) -> Result<RuntimeInfo, String> {
     let model = model(&id)?;
@@ -105,14 +104,19 @@ async fn load_model(host: State<'_, Host>, id: String, operation_id: String) -> 
     }
     let path = download::model_path(&models, model);
     let runtimes = host.resources.join("runtime");
+    let (graphics, graphics_dir, cpu_dir) = if cfg!(target_os = "macos") {
+        ("metal", "macos", "macos")
+    } else {
+        ("vulkan", "vulkan", "cpu")
+    };
     let start = async {
-      let vulkan = runtime::start(&host.job, &runtimes.join("vulkan"), &path, model, "vulkan", &host.loopback, operation.cancel.clone()).await;
-      Ok::<Runtime, String>(match vulkan {
+      let accelerated = runtime::start(&host.job, &runtimes.join(graphics_dir), &path, model, graphics, &host.loopback, operation.cancel.clone()).await;
+      Ok::<Runtime, String>(match accelerated {
         Ok(r) => r,
         Err(_) if operation.cancel.is_cancelled() => return Err("Model loading cancelled.".into()),
         Err(reason) => {
-            let mut r = runtime::start(&host.job, &runtimes.join("cpu"), &path, model, "cpu", &host.loopback, operation.cancel.clone()).await
-                .map_err(|e| format!("{e} (Vulkan also failed: {reason})"))?;
+            let mut r = runtime::start(&host.job, &runtimes.join(cpu_dir), &path, model, "cpu", &host.loopback, operation.cancel.clone()).await
+                .map_err(|e| format!("{e} ({graphics} also failed: {reason})"))?;
             r.info.fallback_reason = Some(reason);
             r
         }
@@ -252,6 +256,14 @@ pub fn run() {
             if let Err(reason) = host.job.terminate() {
                 eprintln!("Runtime shutdown: {reason}");
             }
+            #[cfg(target_os = "macos")]
+            tauri::async_runtime::block_on(async {
+                // An in-flight load observes shutdown and drops its child before releasing the slot.
+                if let Ok(mut slot) = tokio::time::timeout(std::time::Duration::from_secs(5), host.runtime.lock()).await {
+                    if let Some(runtime) = slot.take() { runtime.stop().await; }
+                }
+            });
+            #[cfg(not(target_os = "macos"))]
             if let Ok(mut slot) = host.runtime.try_lock() {
                 if let Some(r) = slot.take() { tauri::async_runtime::block_on(r.stop()); }
             };

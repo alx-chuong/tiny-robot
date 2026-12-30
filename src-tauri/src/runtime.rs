@@ -86,7 +86,12 @@ pub async fn start(job: &crate::job::Job, runtime_dir: &Path, model_path: &Path,
     }
     let key = random_hex(32);
     let port = free_port()?;
-    let device: &[&str] = if backend == "vulkan" { &["-ngl", "999", "-dev", "Vulkan0"] } else { &["-ngl", "0"] };
+    let device: &[&str] = match backend {
+        "vulkan" => &["-ngl", "999", "-dev", "Vulkan0"],
+        "metal" => &["-ngl", "999"],
+        "cpu" if cfg!(target_os = "macos") => &["-ngl", "0", "-dev", "none"],
+        _ => &["-ngl", "0"],
+    };
     let mut command = Command::new(&exe);
     command
         .arg("-m").arg(model_path)
@@ -105,7 +110,7 @@ pub async fn start(job: &crate::job::Job, runtime_dir: &Path, model_path: &Path,
     command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     let mut child = command.spawn().map_err(|e| format!("Could not start the {backend} runtime: {e}"))?;
     if let Err(reason) = job.assign(&child) {
-        // Never keep a model process whose crash cleanup is not guaranteed.
+        // On Windows, never keep a model process that failed job assignment.
         let _ = child.kill().await;
         return Err(reason);
     }

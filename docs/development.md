@@ -4,7 +4,7 @@
 
 - Node 24.14.1 and npm 11; the recorded npm version is 11.11.0.
 - For native development: Rust 1.99.1, pinned by `rust-toolchain.toml`, and the [Tauri platform prerequisites](https://v2.tauri.app/start/prerequisites/).
-- Windows native builds need C++ Build Tools and WebView2. Linux/macOS remain unverified targets and have no pinned runtime artifacts in this repository.
+- Windows native builds need C++ Build Tools and WebView2. The macOS test target needs Apple silicon, macOS 13.3 or later, and the Xcode command-line tools. Linux has no pinned runtime.
 
 ```sh
 npm ci
@@ -43,6 +43,20 @@ Windows build/dev commands first run `scripts/prepare-windows.mjs`. It locates t
 
 Models live in `%LOCALAPPDATA%\com.geckoroad.tinyrobot\models`; saves live in `%APPDATA%\com.geckoroad.tinyrobot\save`. Uninstall retains both. Closing the game stops inference and its child runtime; there is no background/tray inference mode.
 
+## Apple silicon test builds
+
+On an Apple silicon Mac, fetch the pinned runtime before building. The runtime is about 12 MB. The test DMG contains the runtime and notices, with models available as separate in-app downloads. Tiny Robot attempts Metal first and uses CPU if the Metal runtime fails readiness.
+
+```sh
+npm run fetch:artifacts -- llama-macos-arm64
+npm run test:native -- --locked
+APPLE_SIGNING_IDENTITY=- npm run package:macos -- --ci -- --locked
+```
+
+The manual [macOS preview workflow](../.github/workflows/macos-preview.yml) runs on `macos-15`. It builds an ad-hoc-signed test DMG, mounts it, copies and launches the app, and verifies the bundled runtime architecture and version. Its optional `live_inference` input downloads the pinned 2.50 GB Qwen3 model and runs a level-one CPU delivery using the runtime copied from the DMG. GitHub retains the DMG and evidence as workflow artifacts for seven days.
+
+For public distribution, test a Developer ID-signed and notarized download on a Mac with an interactive desktop. Verify Gatekeeper, install and launch, Metal inference, saved turns, and runtime shutdown. Abrupt process exit on macOS also needs qualification. The CI inference run exercises the bundled server and simulator through the developer harness.
+
 ## Real-model experiments
 
 Developer artifacts are separate from the app's model directory. Artifact IDs, immutable URLs, byte lengths, and digests are in `scripts/artifacts.ts`. Fetch only the artifacts needed:
@@ -52,7 +66,7 @@ npm run fetch:artifacts -- llama-win-cpu-x64 llama-win-vulkan-x64 gemma-4-e4b-it
 npm run smoke:inference -- --set puzzles --config gemma4-e4b-vulkan,balanced-vulkan --repeats 1
 ```
 
-The unrestricted `npm run fetch:artifacts` fetches approximately **7.70 GB**: the two catalog models and both Windows runtimes. Unknown artifact IDs are rejected before any download. The smoke command itself does not download missing artifacts.
+The unrestricted `npm run fetch:artifacts` fetches approximately **7.7 GB**: the two catalog models and the runtime archives for the host. Unknown artifact IDs are rejected before any download. The smoke command itself does not download missing artifacts.
 
 | Set | Purpose |
 | --- | --- |

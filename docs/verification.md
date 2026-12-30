@@ -82,7 +82,7 @@ Original source and artwork remain all rights reserved. Dependencies, bundled ru
 
 ## Open coverage
 
-- Linux/macOS builds, runtimes, packaging, and native interaction remain unverified; pinned runtimes target Windows x64 only.
+- The Apple silicon macOS test target has a pinned runtime and a manual CI workflow. Interactive installation, Metal inference, and public-release signing and notarization remain unverified. Linux has no pinned runtime or packaging evidence.
 - Low-end hardware and model qualification remain open. Qwen3 is a comparison candidate; both score multipliers are provisional 1.0.
 - Newer levels lack complete CPU, installed-native, network-disabled, and intended-user difficulty coverage.
 - Accessibility validation remains incomplete, including screen-reader behavior and broader native zoom/high-contrast coverage.

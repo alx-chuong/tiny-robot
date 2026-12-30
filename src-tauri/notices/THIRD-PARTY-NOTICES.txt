@@ -24,7 +24,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The runtime folders also include the LLVM OpenMP runtime (libomp.dll); its license is in runtime/*/LICENSE-LLVM-OpenMP.
+The Windows runtime folders also include the LLVM OpenMP runtime (libomp.dll); its license is in runtime/*/LICENSE-LLVM-OpenMP.
 
 Models are not bundled. Gemma 4 E4B is downloaded only when you choose Download, from google/gemma-4-E4B-it-qat-q4_0-gguf revision 4b4a2c1d584be7264f87aac328a1bc739ce81b6c, under the Apache License 2.0 stated on that model page.
 

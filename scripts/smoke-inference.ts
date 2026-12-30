@@ -15,8 +15,8 @@ import type { ChildProcess } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createConnection, createServer } from "node:net";
-import { cpus, freemem, platform, release, totalmem } from "node:os";
-import { dirname, join } from "node:path";
+import { arch, cpus, freemem, platform, release, totalmem } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createAttempt, pendingRequest, reduce } from "../src/application/attempt.ts";
 import type { Attempt } from "../src/application/attempt.ts";
@@ -24,7 +24,8 @@ import { PROTOCOL_VERSION } from "../src/inference/contract.ts";
 import { PROMPT_VERSION } from "../src/inference/request.ts";
 import type { ModelRequest } from "../src/inference/request.ts";
 import { createFirstRoom, firstRoom } from "../src/lessons/first-room.ts";
-import { artifacts, RUNTIME_BUILD } from "./artifacts.ts";
+import { artifacts, MACOS_RUNTIME_ID, RUNTIME_BUILD } from "./artifacts.ts";
+import { verifiedArtifact } from "./verify-artifact.ts";
 import { devCases as basicCases } from "./basic-dev-cases.ts";
 import type { DevCase, ReplyKind } from "./basic-dev-cases.ts";
 import { clarificationDevCases } from "./clarification-dev-cases.ts";
@@ -51,6 +52,8 @@ const caseIds = arg("cases")?.split(",");
 if (caseIds?.some(id => !allCases.some(c => c.id === id))) throw Error("Unknown --cases ID");
 const devCases: readonly DevCase[] = caseIds ? allCases.filter(c => caseIds.includes(c.id)) : allCases;
 const PROFILE = process.argv.includes("--profile");
+const REQUIRE_PASS = process.argv.includes("--require-pass");
+const runtimeDirectory = arg("runtime-dir");
 const THREADS = boundedNumber(arg("threads"), "threads", 1, 128, true);
 const BATCH_THREADS = boundedNumber(arg("threads-batch"), "threads-batch", 1, 128, true);
 const TEMPERATURE = boundedNumber(arg("temperature"), "temperature", 0, 2);
@@ -89,6 +92,8 @@ const configs: readonly Config[] = [
   vulkan("balanced-vulkan", "Comparison candidate", "qwen3-4b-q4_k_m", qwen3),
   cpu("gemma4-e4b-cpu", "Balanced", "gemma-4-e4b-it-qat-q4_0", gemma4),
   vulkan("gemma4-e4b-vulkan", "Balanced", "gemma-4-e4b-it-qat-q4_0", gemma4),
+  { id: "macos-qwen-cpu", tier: "Comparison candidate", model: "qwen3-4b-q4_k_m", family: qwen3,
+    runtime: MACOS_RUNTIME_ID, extra: ["-ngl", "0", "-dev", "none"] },
 ];
 const CONTEXT = 4096, TIMEOUT_MS = 60_000, CANCEL_GRACE_MS = 3_000;
 
@@ -113,6 +118,7 @@ let checkpoint = () => {};
 // Only these variables reach the runtime: no inherited LLAMA_ARG_* or HF_*
 // settings can enable tools, agents, downloads or other surfaces.
 function runtimeEnv(key: string): NodeJS.ProcessEnv {
+  if (platform() !== "win32") return { PATH: "/usr/bin:/bin", LLAMA_API_KEY: key };
   const systemRoot = process.env.SystemRoot ?? "C:\\Windows";
   return { SystemRoot: systemRoot, WINDIR: systemRoot, TEMP: process.env.TEMP ?? "", TMP: process.env.TMP ?? "",
     PATH: join(systemRoot, "System32"), LLAMA_API_KEY: key };
@@ -126,13 +132,18 @@ const threadFlags = [...(THREADS === undefined ? [] : ["--threads", String(THREA
   ...(BATCH_THREADS === undefined ? [] : ["--threads-batch", String(BATCH_THREADS)])];
 const sampling = (config: Config) => ({ ...config.family.sampling(MODE), ...(TEMPERATURE === undefined ? {} : { temperature: TEMPERATURE }) });
 
+function binaryPath(config: Config) {
+  const directory = runtimeDirectory ? resolve(runtimeDirectory) : join(root, artifact(config.runtime).path);
+  return join(directory, platform() === "win32" ? "llama-server.exe" : "llama-server");
+}
+
 async function launch(config: Config, port: number): Promise<Server> {
   const key = randomBytes(32).toString("hex");
-  const binary = join(root, artifact(config.runtime).path, "llama-server.exe");
+  const binary = binaryPath(config);
   const args = ["-m", join(root, artifact(config.model).path), "--host", "127.0.0.1", "--port", String(port),
     "-c", String(CONTEXT), "-np", "1", "--no-webui", "--offline", "--timeout", "120", ...config.extra,
     ...runtimeFlags(), ...threadFlags];
-  const child = spawn(binary, args, { env: runtimeEnv(key), stdio: ["ignore", "pipe", "pipe"], windowsHide: true, shell: false });
+  const child = spawn(binary, args, { cwd: dirname(binary), env: runtimeEnv(key), stdio: ["ignore", "pipe", "pipe"], windowsHide: true, shell: false });
   const server: Server = { config, child, port, key, base: `http://127.0.0.1:${port}`, log: [], exit: null, loadMs: 0 };
   activeServers.add(server);
   const collect = (chunk: Buffer) => { server.log.push(...chunk.toString("utf8").split(/\r?\n/).filter(Boolean)); if (server.log.length > 2000) server.log.splice(0, server.log.length - 2000); };
@@ -342,14 +353,21 @@ function percentile(values: readonly number[], p: number): number | null {
 }
 
 async function main() {
-  if (platform() !== "win32") throw new Error("Only Windows x64 runtimes are pinned. Other platforms remain untested.");
-  const selected = (arg("config")?.split(",") ?? configs.map(c => c.id)).map(id => {
-    const c = configs.find(x => x.id === id); if (!c) throw new Error(`unknown config ${id}`); return c;
+  const windows = platform() === "win32" && arch() === "x64";
+  const macos = platform() === "darwin" && arch() === "arm64";
+  if (!windows && !macos) throw new Error("The smoke harness supports Windows x64 and Apple silicon macOS.");
+  const available = configs.filter(config => (config.runtime === MACOS_RUNTIME_ID) === macos);
+  const selected = (arg("config")?.split(",") ?? available.map(c => c.id)).map(id => {
+    const c = available.find(x => x.id === id); if (!c) throw new Error(`unsupported config on this host: ${id}`); return c;
   }).filter(c => c.family.modes.includes(MODE) || (console.log(`skip ${c.id}: ${c.family.name} has no ${MODE} mode`), false));
+  if (runtimeDirectory && selected.length !== 1) throw new Error("--runtime-dir requires a single active config.");
+  if (REQUIRE_PASS && selected.length === 0) throw new Error("--require-pass needs at least one active config.");
   const repeats = boundedNumber(arg("repeats") ?? "3", "repeats", 1, 100, true)!;
-  for (const c of selected) for (const id of [c.model, c.runtime]) {
-    const a = artifact(id), path = a.kind === "model" ? join(root, a.path) : join(root, a.path, "llama-server.exe");
-    if (!existsSync(path) || (a.kind === "model" && statSync(path).size !== a.bytes)) throw new Error(`${id} missing; run npm run fetch:artifacts`);
+  for (const c of selected) {
+    const a = artifact(c.model), modelPath = join(root, a.path);
+    if (!existsSync(binaryPath(c))) throw new Error(`${c.runtime} missing; run npm run fetch:artifacts`);
+    if (!existsSync(modelPath) || statSync(modelPath).size !== a.bytes) throw new Error(`${c.model} missing; run npm run fetch:artifacts`);
+    if (REQUIRE_PASS && !(await verifiedArtifact(modelPath, a))) throw new Error(`${c.model} did not match the pinned SHA-256`);
   }
   const t0 = now(); await sleep(200);
   const report: Record<string, unknown> = {
@@ -383,9 +401,10 @@ async function main() {
   writeFileSync(file, JSON.stringify(report, null, 2), { flag: "wx" });
   checkpoint = () => writeFileSync(file, JSON.stringify(report, null, 2));
   console.log(`report (checkpointed after each attempt): ${file}`);
+  let passed = true;
   for (const config of selected) {
     console.log(`\n== ${config.id} (${config.tier}, ${config.family.name}, mode ${MODE}): ${artifact(config.model).path} on ${config.runtime}`);
-    const usesGpu = config.extra.includes("-dev");
+    const usesGpu = config.runtime === "llama-win-vulkan-x64";
     const gpuBefore = usesGpu ? gpuUsedMiB() : null;
     const server = await launch(config, await freePort());
     const gpuAfterLoad = usesGpu ? gpuUsedMiB() : null;
@@ -431,6 +450,7 @@ async function main() {
     fixture = reduce(fixture, { type: "reply", ticket: fixture.pending!, raw: real.slice(0, Math.floor(real.length / 2)) });
     const responses = attempts.flatMap(a => a.responses);
     const ok = responses.filter(r => r.status === 200 && r.error === null), times = ok.map(r => r.ms);
+    passed &&= attempts.length > 0 && attempts.every(a => a.score.pass === true) && stopped.exited && stopped.portClosed;
     Object.assign(configReport, {
       config: config.id, tier: config.tier, family: config.family.name, sampling: sampling(config),
       templateKwargs: config.family.kwargs(MODE), model: artifact(config.model).source, modelFile: artifact(config.model).path,
@@ -455,6 +475,7 @@ async function main() {
   report.finishedAt = new Date().toISOString();
   checkpoint();
   console.log(`\nreport: ${file}`);
+  if (REQUIRE_PASS && !passed) throw new Error("The smoke run did not meet its case or shutdown checks.");
 }
 
 process.once("SIGINT", () => { void (async () => { checkpoint(); for (const server of activeServers) await stop(server); process.exit(130); })(); });
