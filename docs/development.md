@@ -53,7 +53,7 @@ npm run test:native -- --locked
 APPLE_SIGNING_IDENTITY=- npm run package:macos -- --ci -- --locked
 ```
 
-The manual [macOS preview workflow](../.github/workflows/macos-preview.yml) runs on `macos-15`. It builds an ad-hoc-signed test DMG, mounts it, copies and launches the app, and verifies the bundled runtime architecture and version. Its optional `live_inference` input downloads the pinned 2.50 GB Qwen3 model and runs a level-one CPU delivery using the runtime copied from the DMG. GitHub retains the DMG and evidence as workflow artifacts for seven days.
+The manual [macOS preview workflow](../.github/workflows/macos-preview.yml) runs on `macos-15` by default and can also use `macos-26`. It builds an ad-hoc-signed test DMG, mounts it, copies and launches the app, and verifies the bundled runtime architecture and version. Its optional `live_inference` input downloads the pinned 2.50 GB Qwen3 model and runs a level-one CPU delivery using the runtime copied from the DMG. GitHub retains the DMG and evidence as workflow artifacts for seven days.
 
 For public distribution, test a Developer ID-signed and notarized download on a Mac with an interactive desktop. Verify Gatekeeper, install and launch, Metal inference, saved turns, and runtime shutdown. Abrupt process exit on macOS also needs qualification. The CI inference run exercises the bundled server and simulator through the developer harness.
 
