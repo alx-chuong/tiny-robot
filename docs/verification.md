@@ -1,6 +1,6 @@
 # Verification and limitations
 
-Updated December 24, 2026. Tiny Robot is an experimental Windows desktop project. Deterministic checks, historical model observations, and product acceptance are separate evidence.
+Updated December 29, 2026. Tiny Robot is an experimental Windows desktop project. Deterministic checks, historical model observations, and product acceptance are separate evidence.
 
 ## Local checks
 
@@ -12,11 +12,11 @@ Run from the repository root; see [development](development.md) for prerequisite
 | `npm run build` | Passed: production browser bundle |
 | `npm run fixture` | Passed: 104 deterministic scenarios plus retained cross-turn route history |
 | `npm run test:native -- --locked` | Passed: 15 Rust tests on Windows x64 |
-| `npm run build:desktop -- --ci -- --offline --locked` | November 30: Windows executable built using the installed toolchain and runtime artifacts |
-| `npm run package:windows -- --ci -- --offline --locked` | November 30: unsigned Windows x64 NSIS preview built with bundled CPU/Vulkan runtimes, app-local Microsoft C++ libraries, and dependency notices |
-| `npm audit` | No known npm vulnerabilities reported |
+| `npm run build:desktop -- --ci -- --offline --locked` | December 29: 0.1.1 Windows executable built using the installed toolchain and pinned runtime artifacts |
+| `npm run package:windows -- --ci -- --offline --locked` | December 29: unsigned 0.1.1 Windows x64 NSIS preview built with both runtimes, app-local Microsoft C++ libraries, and dependency notices |
+| `npm audit` | December 24: no known npm vulnerabilities reported |
 
-The desktop build and installer were not repeated after November 30. The public preview therefore does not contain the December 24 fixes for replay start and for reporting a failed last write of a model download.
+The 0.1.1 preview includes the December 24 fixes for replay start and for reporting a failed final write during a model download.
 
 GitHub Actions repeats the first three checks on Linux and the Rust tests on Windows for every pull request and every push to `main`. It downloads no model or llama.cpp runtime and builds no installer, so it does not cover real inference or packaging.
 
@@ -26,11 +26,13 @@ The November 30 builds reused the development machine's Rust toolchain, Cargo ca
 
 ## Windows preview packaging
 
-The November 30 preview includes the app, both pinned llama.cpp runtimes, Microsoft C++ redistributable DLLs beside each executable, and original/third-party dependency notices. Models remain separate explicit downloads. The installer is unsigned; see [installation](install.md) for access and requirements.
+The preview includes the app, both pinned llama.cpp runtimes, Microsoft C++ redistributable DLLs beside each executable, and original/third-party dependency notices. Models remain separate explicit downloads. The installer is unsigned; see [installation](install.md) for access and requirements.
 
-An installer with the same resources and application source, but a separate review name and app-data identity, was installed on the development Windows desktop. Both packaged runtimes started with `--version`. An existing Gemma 4 E4B file was SHA-256 checked before reuse without downloading. The installed app loaded it on Vulkan and completed the documented level 1 instruction: seven microsteps, 33 energy, goal met, score 1000. The turn and best score were saved. Closing the window left no app or llama-server process running. The normal player profile was not used.
+On December 29, the exact 0.1.1 installer opened the workshop from a fresh app profile on the development Windows desktop. The previous public installer then created two live sample turns. Upgrading to 0.1.1 preserved all four sample save files byte-for-byte. The upgraded app replayed a saved turn from its already-visible opening room. With a checksum-verified Gemma 4 E4B file reused on Vulkan, a new live turn delivered Red cube A with 33 energy and score 1000. All three turns were visible after restart, and closing the app stopped its runtime. The first model load after upgrade took about two minutes on this run.
 
-This isolates the packaging journey and preserves existing saves; it does not prove a clean PC, unsigned-installer acceptance, model-download delivery, or full-campaign behavior. The public preview retains those limits.
+For the November 30 preview, an installer with the same resources and application source used a separate review name and app-data identity. Both packaged runtimes started with `--version`. The installed review app used a verified Gemma 4 E4B file on Vulkan and completed the documented level 1 instruction with seven microsteps, 33 energy, and score 1000. It saved the turn and score and shut down its runtime on close.
+
+Installation on a clean Windows machine, unsigned-installer acceptance on other systems, model-download delivery, and full-campaign behavior remain unverified.
 
 ## Native interaction
 
