@@ -1,6 +1,8 @@
 # Browser edition: feasibility record
 
-Working record for a browser-native edition using local WebGPU inference. Updated December 30, 2026. Status: **local play works in Chrome, but Qwen3.5 2B failed the first evaluation.** It met the speed and valid-reply bars and missed every behavior bar. In the separate skill test, Qwen3 4B met every bar and Qwen3.5 2B missed one.
+Working record for a browser-native edition using local WebGPU inference. Updated December 31, 2026. Status: **local play works in Chrome, but Qwen3.5 2B failed the first evaluation.** It met the speed and valid-reply bars and missed every behavior bar. In the separate skill test, Qwen3 4B met every bar and Qwen3.5 2B missed one.
+
+**Default model:** Qwen3 4B Q4_K_M (2.50 GB) since December 31, 2026; before that, Qwen3.5 2B. New players are offered it first, a saved choice is kept, and the other candidates stay under Models. The desktop default is unchanged.
 
 ## Assessment
 
@@ -105,7 +107,7 @@ npm run preview:web
 | `engine.ts` | The only wllama code. Sends the unchanged grammar and refuses a load whose log does not show GPU layers |
 | `model-files.ts`, `model-worker.ts`, `sha256.ts` | Pinned downloads, checksum, resume after interruption, attached local files |
 | `device.ts` | Explains missing WebGPU, software rendering or other unmet needs |
-| `catalog.ts` | Five experiment candidates pinned by revision, length and SHA-256 |
+| `catalog.ts` | Five experiment candidates pinned by revision, length and SHA-256; the first, Qwen3 4B, is the default |
 
 Models and saves use the browser's private storage. A model you already have can be attached for one visit, which avoids a second copy. As on desktop, a verified model that is the saved choice loads automatically on the next visit.
 
