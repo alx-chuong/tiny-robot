@@ -1,0 +1,19 @@
+{
+  "frozenOn": "2026-12-30",
+  "main": "be4e77235df88e9ac0f8c42c5921799ad8078d1a125e68fe51466d22c4b73d1b",
+  "holdout": "dcdcba1b21b23c605309f317ceb7dcf5d8d800c09df1c850f149aeed67dbd89d",
+  "scoring": {
+    "scripts/evaluate-case.ts": "86d4e582ec1222d478db124bb464d2bacaca40c7ada5a7ac7f118218b4d122bf",
+    "scripts/eval-suite.ts": "d8bc5059887b6f42a748ba5e9bc898869a132e10f7f64285fad47d3fd2026bad",
+    "scripts/everyday-cases.ts": "d27c75ecb108d298b49188b606a2cdb7cd95b1c85e77dee8055846a769df7ea6",
+    "scripts/basic-dev-cases.ts": "f06cf8ace85f375ccb20e91a06b245728d786cf09e966421c4309acb50d9da9c",
+    "scripts/clarification-dev-cases.ts": "96edb5db29a43e0adfd36087b37013781615683e2b292b365e4256da30f0cde8",
+    "scripts/instruction-dev-cases.ts": "182cb1bb7e8ed54046a3a9db3334ee0e0f485df6a5060031d539e332b69ba64f",
+    "scripts/advanced-dev-cases.ts": "9fe41e0f41eeea4a7954dc8e1cc1fdc4d28eebc993372d98a95df77616af015e",
+    "scripts/curriculum-dev-cases.ts": "4d18568e9e9a25128a81c257d96ca50fd7cb1869f6c28ad036886ff8d9f861ed",
+    "scripts/mechanics-dev-cases.ts": "029861c975e8496d0853bca58d6c8e6a5a355ec66a3c52cf6369acaae84deca6",
+    "scripts/puzzle-dev-cases.ts": "2ba03f752355cf1c64912712fd9655c10064660406a1e58c2822631a4b46c9ed",
+    "src/domain/world.ts": "b78b5a79ed2708f600f8bd220ef5f6290df83d9cc1ba02360b24e9684b8ba113",
+    "src/application/facts.ts": "fadc3c13e7804101e3e4dd8014de2d0e4260bfe0c831852f003db5c7f2e2a365"
+  }
+}

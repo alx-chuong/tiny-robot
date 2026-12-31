@@ -3,7 +3,7 @@ import { createAttempt, pendingRequest, reduce } from "../application/attempt.ts
 import { bestKey, turnScore } from "../application/score.ts";
 import { sameCell } from "../domain/world.ts";
 import type { Cell, World } from "../domain/world.ts";
-import { host, isNative } from "../inference/host.ts";
+import { host, isLive, isNative } from "../inference/host.ts";
 import type { CatalogModel, Generation, HostState, Progress as DownloadProgress, RuntimeInfo } from "../inference/host.ts";
 import { buildRequest, PROMPT_VERSION, rulesFor } from "../inference/request.ts";
 import type { Card, Lesson } from "../lessons/lesson.ts";
@@ -111,7 +111,7 @@ export function App() {
   const lesson = lessonById(lessonId);
   const [s, dispatch] = useReducer(reduce, null, () => createAttempt(lesson.info.create(), lesson.info.zoneDescriptions, null));
   const [hostState, setHostState] = useState<HostState | null>(null);
-  const [setup, setSetup] = useState<Setup>(isNative() ? "checking" : "browser");
+  const [setup, setSetup] = useState<Setup>(isLive() ? "checking" : "browser");
   const [runtime, setRuntime] = useState<RuntimeInfo | null>(null);
   const [download, setDownload] = useState<DownloadProgress | null>(null);
   const [setupError, setSetupError] = useState<string | null>(null);
@@ -176,7 +176,7 @@ export function App() {
     finally { operation.current = false; loadOperation.current = null; }
   }, []);
   useEffect(() => {
-    if (!isNative()) return;
+    if (!isLive()) return;
     let cancelled = false;
     (async () => {
       try {
@@ -196,7 +196,7 @@ export function App() {
     })();
     return () => { cancelled = true; };
   }, [refresh, loadModel]);
-  useEffect(() => { if (!isNative()) return; const off = host.onProgress(setDownload); return () => { void off.then(f => f()); }; }, []);
+  useEffect(() => { if (!isLive()) return; const off = host.onProgress(setDownload); return () => { void off.then(f => f()); }; }, []);
 
   // The same catalog model may be reloaded. A runtime restart must preserve the
   // scored lesson; an actual model switch uses the reducer's separate model event.
@@ -440,8 +440,8 @@ export function App() {
         <span className="lesson-title"><span className="lesson">{replay ? "Replay · " : ""}{view.number === null ? "" : `${String(view.number).padStart(2, "0")} / `}{view.title}</span>
           <span id="lesson-note" className="lesson-note">{pickerNote}</span></span>
       </div>
-      <div className="model-toolbar"><span className="badge">{replay ? `Replay · ${replay.record.model.name}` : runtime && running ? `${running.name} · ${runtime.backend === "vulkan" || runtime.backend === "metal" ? "Graphics card" : "Processor"} · ×${running.multiplier.toFixed(1)}` : "No model loaded"}</span>
-        {isNative() && <button className="link" disabled={busy || replay !== null || modelWorking} onClick={() => setManage(x => !x)}>Models</button>}</div>
+      <div className="model-toolbar"><span className="badge">{replay ? `Replay · ${replay.record.model.name}` : runtime && running ? `${running.name} · ${["vulkan", "metal", "webgpu"].includes(runtime.backend) ? "Graphics card" : "Processor"} · ×${running.multiplier.toFixed(1)}` : "No model loaded"}</span>
+        {isLive() && <button className="link" disabled={busy || replay !== null || modelWorking} onClick={() => setManage(x => !x)}>Models</button>}</div>
     </header>
     {notice && <p className="notice" role="status">{notice} <button className="link" onClick={() => setNotice(null)}>Dismiss</button></p>}
     {manage && hostState && <ModelManager state={hostState} busy={busy || modelWorking} loading={setup === "loading"} download={download} error={setupError}
@@ -618,7 +618,7 @@ function SetupPanel(props: Readonly<{
   return <div className="setup">
     <div className="model-card">
       <h2>{model.name} <span className="tier">{model.tier}</span></h2>
-      <p>{gb(model.bytes)} download, stored on this computer and used offline afterwards. Needs about {gb(model.bytes + 512e6)} free disk space.</p>
+      <p>{gb(model.bytes)} download, {isNative() ? "stored on this computer and used offline afterwards" : "kept by this browser for your next visit"}. Needs about {gb(model.bytes + 512e6)} free disk space.</p>
       <p className="fine">{model.note} License: {model.license}. Source: {model.source}.</p>
       {error && <p className="error" role="alert">{error}</p>}
     </div>

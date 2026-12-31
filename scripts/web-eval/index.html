@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tiny Robot browser evaluation</title>
+    <style>
+      body { font: 15px/1.5 system-ui, sans-serif; max-width: 68rem; margin: 2rem auto; padding: 0 1rem; }
+      form { display: grid; gap: .75rem; justify-items: start; }
+      fieldset { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+      table { border-collapse: collapse; margin: 1rem 0; } td, th { border: 1px solid #bbb; padding: .2rem .6rem; text-align: left; }
+      pre { background: #f4f4f4; padding: .75rem; max-height: 30rem; overflow: auto; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>Browser evaluation</h1>
+    <p>Developer tool. Nothing loads until you choose Start. Close other programs that use the graphics card first.</p>
+    <p id="status" role="status">Checking…</p>
+    <form id="form">
+      <label>Model <select id="model"></select></label>
+      <label>Use a model file you already have <input id="file" type="file" accept=".gguf" /></label>
+      <label>Cases <select id="suite"><option value="main">Main (may inform tuning)</option><option value="holdout">Holdout (only after tuning)</option><option value="skill">Skill test (vague to strict prompts)</option></select></label>
+      <label id="unseal" hidden><input type="checkbox" /> Tuning is finished; run the holdout</label>
+      <fieldset id="groups"><legend>Groups</legend></fieldset>
+      <label>Only these case IDs <input id="only" placeholder="all" /></label>
+      <label>Repeats <input id="repeats" type="number" min="1" max="20" value="3" /></label>
+      <div><button id="start" disabled>Start</button> <button id="stop" type="button" disabled>Stop</button></div>
+    </form>
+    <table id="measures" hidden></table>
+    <pre id="log" aria-label="Run log"></pre>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

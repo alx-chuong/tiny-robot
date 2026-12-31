@@ -80,7 +80,7 @@ set labels all seventy staged feasibility cases separately from fourteen goal-on
 challenges. The latter get at most four turns and stop when the objective is met;
 their failures remain failures. Neither set establishes learner acceptance or model
 release qualification. Old levels and saved pair recordings keep their identities;
-new exact comparisons require a fresh p6-puzzles-1 turn. Recent turn history also
+new exact comparisons require a fresh p7-small-steps-2 turn. Recent turn history also
 respects the unchanged native four-megabyte storage limit.
 
 ## Complete level index

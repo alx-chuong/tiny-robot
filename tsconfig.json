@@ -23,7 +23,10 @@
     "src",
     "scripts/*.ts",
     "tests",
-    "vite.config.ts"
+    "vite.config.ts",
+    "vite.web.config.ts",
+    "vite.eval.config.ts",
+    "scripts/web-eval/*.ts"
   ]
 }
 
