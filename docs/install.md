@@ -2,7 +2,7 @@
 
 Tiny Robot is a free experimental Windows x64 preview. No account, Node, Rust, or developer tools are needed to play.
 
-1. [Download the Windows installer](https://github.com/alx-chuong/tiny-robot/releases/download/v0.1.2-preview.1/Tiny-Robot-0.1.2-Windows-x64-Setup.exe). The [release page](https://github.com/alx-chuong/tiny-robot/releases/tag/v0.1.2-preview.1) contains notes and SHA-256 checksums. This preview is unsigned; Windows may show an unknown-publisher warning. Install only if you trust this release. Do not disable Windows security protections.
+1. [Download the Windows installer](https://github.com/alx-chuong/tiny-robot/releases/download/v0.1.3-preview.1/Tiny-Robot-0.1.3-Windows-x64-Setup.exe). The [release page](https://github.com/alx-chuong/tiny-robot/releases/tag/v0.1.3-preview.1) contains notes and SHA-256 checksums. This preview is unsigned; Windows may show an unknown-publisher warning. Install only if you trust this release. Do not disable Windows security protections.
 2. Run setup, then open Tiny Robot. The installer includes the app, Microsoft C++ libraries, and CPU/Vulkan AI runtimes. Setup may need internet to install Microsoft WebView2 if it is missing.
 3. Choose **Download** for Gemma 4 E4B (5.15 GB), or open **Models** for the Qwen3 4B comparison candidate (2.50 GB). These are separate, explicit downloads; neither model is included in the installer. Their license notices appear in the app. Allow additional disk space for the app and model.
 4. Load the model, read level 1's goal, and try: **Pick up Red cube A and place it on Dock 1. Leave Blue cube B where it is.** Inspect the result, revise your wording, or select another level. A clear instruction can still produce a model mistake.
