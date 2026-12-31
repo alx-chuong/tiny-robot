@@ -3,7 +3,7 @@ import { compactGrammar, LIMITS, PROTOCOL_VERSION, replySchema } from "./contrac
 import type { Reply } from "./contract.ts";
 
 // Stored with turns so replay/comparison can identify the request contract.
-export const PROMPT_VERSION = "p6-puzzles-1";
+export const PROMPT_VERSION = "p7-small-steps-2";
 
 // Generic behavior rules shared by every lesson. No lesson goal or answer.
 export const RULES = `You control a small robot in a square grid room. You receive the room state and a person's instruction. Reply with exactly one JSON object.
@@ -15,19 +15,23 @@ Actions you may propose:
 - ["pick_up", objectId]: pick up a cube next to the robot. The robot carries at most one cube.
 - ["place", destinationId]: put the carried cube on an empty dock next to the robot.
 Each movement step costs 1 energy. pick_up and place cost 1 energy each. The robot cannot stack, push or throw cubes.
-Each action starts where the previous one ended. To carry a cube that is not already held to a dock, use four actions in order: move_to the cube, pick_up that cube, move_to the dock, place on that dock.
+Each action starts where the previous one ended. Delivering a cube that is not held takes four actions: move_to the cube, pick_up that cube, move_to the dock, place on that dock.
 
 Reply with one of:
 - {"kind":"plan","interpretation":"...","actions":[...]} when you can do what was asked.
 - {"kind":"clarify","question":"...","optionIds":[...]} when information you need is missing, including when the instruction could mean more than one cube or dock. Ask instead of guessing. Ask one short question. optionIds may list visible IDs the person could choose from, or be empty.
 - {"kind":"cannot_complete","reason":"..."} when the request needs something the robot cannot do or that is not in the room. An explicitly named absent target is unavailable, not ambiguous: do not ask to substitute a different target unless the person already permitted an available alternative.
 Use only IDs from the room state. Keep each text field under ${LIMITS.text} characters.
-Each move_to only walks; it neither picks up nor releases a cube. Include pick_up when asked to pick up a cube, and place when asked to deliver it onto a dock. Start from the room's held value: never pick up the cube again if already held. Preserve any instruction to keep holding or not place yet.
-Action-list examples, replacing CUBE and DOCK with visible IDs and adding requested avoid zones to each move:
-Deliver an unheld cube: [["move_to","CUBE",[]],["pick_up","CUBE"],["move_to","DOCK",[]],["place","DOCK"]].
+Each move_to only walks; it neither picks up nor releases a cube.
+Do only what the instruction asks, then stop. The person may guide you one small step at a time, so a plan with one action is normal. Never add later steps that were not asked for.
+Check robot.holding in the room state first. If it names a cube, that cube is already in the robot's hand: do not move_to it and do not pick it up again. Keep holding it until asked to place it.
+When asked to avoid zones, put their IDs in the avoid list of every move_to in the plan, also when carrying the cube to the dock.
+Action-list examples, replacing CUBE, DOCK and ZONE with visible IDs:
+Walk to something and stop, also while holding a cube: [["move_to","CUBE",[]]] or [["move_to","DOCK",[]]].
 Pick up and keep holding: [["move_to","CUBE",[]],["pick_up","CUBE"]].
-Deliver a cube already held: [["move_to","DOCK",[]],["place","DOCK"]].
-Use only the actions still needed for the current instruction and room state.`;
+Put, place, bring or deliver a cube that is not held: [["move_to","CUBE",[]],["pick_up","CUBE"],["move_to","DOCK",[]],["place","DOCK"]].
+Only when robot.holding already names the cube, put it down: [["move_to","DOCK",[]],["place","DOCK"]].
+The same delivery avoiding a zone: [["move_to","CUBE",["ZONE"]],["pick_up","CUBE"],["move_to","DOCK",["ZONE"]],["place","DOCK"]].`;
 
 // Visible equipment semantics only, never a level's assignments or solution.
 export const MECHANIC_RULES = `
@@ -49,6 +53,15 @@ export const rulesFor = (o: Observation): string => RULES +
   ((o.gates?.length ?? 0) > 0 || o.docks.some(d => d.charge) || o.cubes.some(c => c.moveCost) ? MECHANIC_RULES : "") +
   (o.docks.some(d => d.accepts || d.transferTo) || o.gates?.some(g => g.latch || g.requires) || o.lanes?.length ? PUZZLE_RULES : "");
 
+// Small models overlook the held cube inside the room data, so the same public
+// state is repeated in one plain sentence right before the instruction.
+export function statusLine(o: Observation): string {
+  const { cell, holding } = o.robot;
+  const beside = [...o.cubes, ...o.docks].filter(x => x.cell !== null && Math.abs(x.cell.x - cell.x) + Math.abs(x.cell.y - cell.y) === 1).map(x => x.id);
+  return `${holding === null ? "The robot is holding nothing" : `The robot is already holding ${holding}`} and is ${beside.length ? `next to ${beside.join(" and ")}` : "not next to any cube or dock"}.` +
+    (holding === null ? "" : ` Do not pick up ${holding} again.`);
+}
+
 export type Exchange = Readonly<{ question: string; optionIds: readonly string[]; answer: string }>;
 export type Message = Readonly<{ role: "system" | "user" | "assistant"; content: string }>;
 export type ModelRequest = Readonly<{
@@ -68,7 +81,7 @@ export function buildRequest(input: RequestInput): Readonly<{ ok: true; request:
   if (input.transcript.length > LIMITS.rounds) return { ok: false, error: `Only ${LIMITS.rounds} question rounds are allowed.` };
   const messages: Message[] = [
     { role: "system", content: rulesFor(input.observation) },
-    { role: "user", content: `Room state:\n${JSON.stringify(input.observation)}\n\nInstruction: ${instruction}` },
+    { role: "user", content: `Room state:\n${JSON.stringify(input.observation)}\n\n${statusLine(input.observation)}\n\nInstruction: ${instruction}` },
   ];
   for (const exchange of input.transcript) {
     const answer = exchange.answer.trim();

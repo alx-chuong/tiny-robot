@@ -8,7 +8,7 @@ import { PUZZLE_RULES } from "../src/inference/request.ts";
 import { MECHANIC_RULES, PROMPT_VERSION as EQUIPMENT_PROMPT, rulesFor } from "../src/inference/request.ts";
 import { firstRoom } from "../src/lessons/first-room.ts";
 import { markedStrip } from "../src/lessons/marked-strip.ts";
-import { buildRequest, RULES } from "../src/inference/request.ts";
+import { buildRequest, RULES, statusLine } from "../src/inference/request.ts";
 import { observe } from "../src/lessons/observation.ts";
 import { createAttempt, pendingRequest, reduce } from "../src/application/attempt.ts";
 import { createFirstRoom } from "../src/lessons/first-room.ts";
@@ -191,7 +191,7 @@ describe("request builder", () => {
   it("adds only public equipment rules and copies public equipment state through observe", () => {
     const lesson = mechanicsFixtures[9]!.lesson, w = lesson.info.create();
     const visible = observe(w, lesson.info.zoneDescriptions);
-    expect(EQUIPMENT_PROMPT).toBe("p6-puzzles-1");
+    expect(EQUIPMENT_PROMPT).toBe("p7-small-steps-2");
     expect(rulesFor(observation)).toBe(RULES);
     expect(rulesFor(visible)).toBe(RULES + MECHANIC_RULES);
     expect(visible.gates?.map(g => g.open)).toEqual([true, true]);
@@ -219,12 +219,22 @@ describe("request builder", () => {
     const { messages } = built.request;
     expect(messages).toHaveLength(2);
     expect(messages[0]).toEqual({ role: "system", content: RULES });
-    expect(messages[1]?.content).toBe(`Room state:\n${JSON.stringify(observation)}\n\nInstruction: Bring the cube to the dock.`);
+    expect(messages[1]?.content).toBe(`Room state:\n${JSON.stringify(observation)}\n\nThe robot is holding nothing and is not next to any cube or dock.\n\nInstruction: Bring the cube to the dock.`);
     expect(Object.keys(observation)).toEqual(["gridSize", "robot", "energy", "cubes", "docks", "walls", "zones"]);
     expect(observation.cubes).toEqual([
       { id: "cube-a", label: "Red cube A", cell: { x: 2, y: 2 } },
       { id: "cube-b", label: "Blue cube B", cell: { x: 4, y: 2 } },
     ]);
+  });
+  it("repeats only what the observation already shows about the robot's hand and neighbors", () => {
+    const held = { ...observation, robot: { cell: { x: 4, y: 3 }, holding: "cube-a" }, cubes: observation.cubes.map(c => c.id === "cube-a" ? { ...c, cell: null } : c) };
+    expect(statusLine(held)).toBe("The robot is already holding cube-a and is next to cube-b and dock-1. Do not pick up cube-a again.");
+    expect(statusLine({ ...observation, robot: { cell: { x: 2, y: 1 }, holding: null } })).toBe("The robot is holding nothing and is next to cube-a.");
+  });
+  it("teaches single steps, held cubes and avoiding on every walk with examples the parser accepts", () => {
+    const o = observe({ ...createFirstRoom(), zones: { ZONE: [{ x: 0, y: 5 }] } }, {}), lists = RULES.match(/\[\[.*?\]\](?=[. ])/g) ?? [];
+    expect(lists).toHaveLength(6);
+    for (const list of lists) expect(parseReply(JSON.stringify({ kind: "plan", interpretation: "Example.", actions: JSON.parse(list.replaceAll("CUBE", "cube-a").replaceAll("DOCK", "dock-1")) }), o).ok).toBe(true);
   });
   it("never carries lesson goals, evaluator state or feedback", () => {
     const built = buildRequest({ observation, instruction: "Bring the cube to the dock.", transcript: [] });

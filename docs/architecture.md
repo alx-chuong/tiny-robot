@@ -38,7 +38,7 @@ flowchart TD
 
 The model receives structured room data, not pixels. Prompting does not train its weights. Each turn starts with the current room and the player's new instruction; clarification exchanges remain within that turn.
 
-Replies have three forms: a plan, a clarification question, or an inability response. The current transport uses `compact/3` action tuples and prompt `p6-puzzles-1`. `parseReply` validates untrusted output before converting it to domain actions. Bounds include twelve actions per plan and bounded text, conversation, and output size.
+Replies have three forms: a plan, a clarification question, or an inability response. The current transport uses `compact/3` action tuples and prompt `p7-small-steps-2`. `parseReply` validates untrusted output before converting it to domain actions. Bounds include twelve actions per plan and bounded text, conversation, and output size.
 
 The only actions are `move_to`, `pick_up`, and `place`. A stable breadth-first search chooses a legal approach route. A model-supplied avoidance list applies to that movement; the simulator does not silently add private goal constraints or repair a bad plan. Walls, occupancy, gates, directional entry, and energy are enforced by the simulator.
 
