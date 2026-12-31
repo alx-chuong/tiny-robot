@@ -7,6 +7,7 @@
 // --set basic checks delivery and continuation; clarification covers levels 2–3.
 // --set instructions adds strict inability, natural ambiguity and held continuations.
 // --set advanced exercises levels 4–6 with context, paired deliveries and combined constraints.
+// --set main is the frozen evaluation shared with the browser (docs/browser-edition.md); holdout needs --unseal-holdout.
 // --profile skips security/cancel/restart probes; --cases selects a labeled subset.
 // --threads N --threads-batch N --temperature N --prompt-file <JSON> are labeled
 // developer experiments, never shipped settings or qualification evidence.
@@ -18,8 +19,7 @@ import { createConnection, createServer } from "node:net";
 import { arch, cpus, freemem, platform, release, totalmem } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createAttempt, pendingRequest, reduce } from "../src/application/attempt.ts";
-import type { Attempt } from "../src/application/attempt.ts";
+import { createAttempt, reduce } from "../src/application/attempt.ts";
 import { PROTOCOL_VERSION } from "../src/inference/contract.ts";
 import { PROMPT_VERSION } from "../src/inference/request.ts";
 import type { ModelRequest } from "../src/inference/request.ts";
@@ -27,7 +27,7 @@ import { createFirstRoom, firstRoom } from "../src/lessons/first-room.ts";
 import { artifacts, MACOS_RUNTIME_ID, RUNTIME_BUILD } from "./artifacts.ts";
 import { verifiedArtifact } from "./verify-artifact.ts";
 import { devCases as basicCases } from "./basic-dev-cases.ts";
-import type { DevCase, ReplyKind } from "./basic-dev-cases.ts";
+import type { DevCase } from "./basic-dev-cases.ts";
 import { clarificationDevCases } from "./clarification-dev-cases.ts";
 import { instructionDevCases } from "./instruction-dev-cases.ts";
 import { advancedDevCases } from "./advanced-dev-cases.ts";
@@ -35,6 +35,9 @@ import { curriculumDevCases } from "./curriculum-dev-cases.ts";
 import { curriculumCoachedCases } from "./curriculum-coached-cases.ts";
 import { mechanicsDevCases } from "./mechanics-dev-cases.ts";
 import { puzzleDevCases } from "./puzzle-dev-cases.ts";
+import { evaluateCase } from "./evaluate-case.ts";
+import { provenance } from "./eval-freeze.ts";
+import { mainSuite, suites, summarize } from "./eval-suite.ts";
 import { boundedNumber, profileReplies, promptCandidate } from "./inference-profile.ts";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -45,9 +48,11 @@ const now = () => performance.now();
 const SET = arg("set") ?? "instructions";
 const caseSets = { basic: basicCases, clarification: clarificationDevCases, instructions: instructionDevCases,
   advanced: advancedDevCases, curriculum: curriculumDevCases, "curriculum-coached": curriculumCoachedCases,
-  mechanics: mechanicsDevCases, puzzles: puzzleDevCases };
+  mechanics: mechanicsDevCases, puzzles: puzzleDevCases, main: mainSuite, holdout: suites.holdout };
 if (!Object.hasOwn(caseSets, SET)) throw Error(`Unknown --set; use ${Object.keys(caseSets).join(", ")}`);
 const allCases = caseSets[SET as keyof typeof caseSets];
+if (SET === "holdout" && !process.argv.includes("--unseal-holdout")) throw Error("The holdout is for after tuning. Add --unseal-holdout to run it.");
+const suite = SET === "main" || SET === "holdout" ? suites[SET] : null; // frozen evaluation, comparable with the browser
 const caseIds = arg("cases")?.split(",");
 if (caseIds?.some(id => !allCases.some(c => c.id === id))) throw Error("Unknown --cases ID");
 const devCases: readonly DevCase[] = caseIds ? allCases.filter(c => caseIds.includes(c.id)) : allCases;
@@ -247,59 +252,19 @@ async function complete(server: Server, request: ModelRequest, seed: number, sig
   return result;
 }
 
-const kindOf = (s: Attempt): ReplyKind =>
-  s.phase === "clarifying" || s.outcome?.kind === "clarification_limit" ? "clarify"
-    : s.outcome?.kind === "cannot_complete" ? "cannot_complete"
-    : s.outcome?.kind === "runtime_error" || s.outcome?.kind === "stopped" ? "error"
-    : s.plan !== null ? "plan" : "invalid";
-
-// One attempt through the real reducer, in the case's lesson: run each turn,
-// answer questions only when asked with the case's scripted reply, execute
-// any plan, then score privately with the lesson's evaluator.
-async function attempt(server: Server, sessionId: string, devCase: DevCase, seed: number) {
-  const lesson = devCase.lesson ?? firstRoom;
-  let s = createAttempt(lesson.info.create(), lesson.info.zoneDescriptions, sessionId);
-  let n = 0;
-  const replies: ReplyKind[] = [], responses: (Response & { turn: number; reply: ReplyKind; hiddenTokens: number | null; question?: string })[] = [];
-  const instructions = [devCase.instruction, ...(devCase.followUps ?? [])], perTurn: unknown[] = [], turnChecks: boolean[] = [];
-  for (const [index, instruction] of instructions.entries()) {
-    s = reduce(s, { type: "run", instruction, requestId: `req-${seed}-${n++}` });
-    if (index === 0 && devCase.authoredQuestion && s.pending) {
-      s = reduce(s, { type: "reply", ticket: s.pending, raw: JSON.stringify({ kind: "clarify", ...devCase.authoredQuestion }) });
-      replies.push("authored-clarify");
-      s = reduce(s, { type: "answer", text: devCase.answer, requestId: `req-${seed}-${n++}` });
-    }
-    for (let pending = pendingRequest(s); pending; pending = pendingRequest(s)) {
-      const response = await complete(server, pending.request, seed);
-      // Tokens generated but not delivered as content (e.g. stripped reasoning).
-      const contentTokens = response.content ? await fetch(`${server.base}/tokenize`, { method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${server.key}` }, body: JSON.stringify({ content: response.content }) })
-        .then(r => r.json()).then(j => (j as { tokens?: unknown[] }).tokens?.length ?? null).catch(() => null) : null;
-      const hiddenTokens = response.completionTokens !== null && contentTokens !== null ? response.completionTokens - contentTokens : null;
-      // A runtime error inside a 200 stream is a failure, not model output.
-      s = response.status === 200 && response.error === null
-        ? reduce(s, { type: "reply", ticket: pending.ticket, raw: response.content })
-        : response.error?.startsWith("TimeoutError") ? reduce(s, { type: "timeout", ticket: pending.ticket })
-        : reduce(s, { type: "failure", ticket: pending.ticket, message: response.error ?? `HTTP ${response.status}` });
-      const reply = kindOf(s);
-      replies.push(reply);
-      responses.push({ ...response, turn: index + 1, reply, hiddenTokens, ...(s.question ? { question: s.question.question } : {}) });
-      if (s.phase === "clarifying" && s.question) {
-        if (devCase.acceptQuestion && !devCase.acceptQuestion(s.question.question, s.question.optionIds)) break;
-        s = reduce(s, { type: "answer", text: devCase.answer, requestId: `req-${seed}-${n++}` });
-      }
-    }
-    while (s.phase === "executing") s = reduce(s, { type: "advance" });
-    if (devCase.checkTurn) turnChecks.push(devCase.checkTurn(s, index));
-    perTurn.push({ turn: index + 1, instruction, outcome: s.outcome, transcript: s.transcript,
-      interpretation: s.plan?.reply.interpretation ?? null, actions: s.plan?.reply.actions ?? null, executedFrames: s.cursor });
-    if (devCase.stopWhenMet && lesson.evaluator.evaluate(s.world, s.facts).met) break;
-  }
-  return { caseId: devCase.id, lesson: lesson.info.id, seed, replies, outcome: s.outcome, transcript: s.transcript,
-    interpretation: s.plan?.reply.interpretation ?? null, actions: s.plan?.reply.actions ?? null,
-    executedFrames: s.cursor, facts: s.facts, evaluation: lesson.evaluator.evaluate(s.world, s.facts), turns: perTurn,
-    score: turnChecks.some(pass => !pass) ? { pass: false, note: "An intermediate turn did not meet its declared requirement." } : devCase.score(s, replies), responses };
-}
+// Sends one request and records its timing and hidden tokens. The attempt loop
+// and scoring are shared with the browser evaluation in evaluate-case.ts.
+const attempt = (server: Server, sessionId: string, devCase: DevCase, seed: number) => evaluateCase(devCase, sessionId, seed, async request => {
+  const response = await complete(server, request, seed);
+  // Tokens generated but not delivered as content (e.g. stripped reasoning).
+  const contentTokens = response.content ? await fetch(`${server.base}/tokenize`, { method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${server.key}` }, body: JSON.stringify({ content: response.content }) })
+    .then(r => r.json()).then(j => (j as { tokens?: unknown[] }).tokens?.length ?? null).catch(() => null) : null;
+  const hiddenTokens = response.completionTokens !== null && contentTokens !== null ? response.completionTokens - contentTokens : null;
+  // A runtime error inside a 200 stream is a failure, not model output.
+  return { content: response.content, timedOut: response.error?.startsWith("TimeoutError") ?? false,
+    error: response.error ?? (response.status === 200 ? null : `HTTP ${response.status}`), detail: { ...response, hiddenTokens } };
+});
 
 async function cancelProbe(server: Server) {
   // A long-running request through the game transport (free-text string
@@ -382,6 +347,7 @@ async function main() {
       ...(["advanced", "curriculum", "curriculum-coached", "mechanics", "puzzles"].includes(SET) ? ["scripts/advanced-dev-cases.ts", "src/lessons/advanced.ts", "src/lessons/lesson.ts", "src/lessons/registry.ts",
         "src/domain/world.ts", "src/application/attempt.ts", "src/application/facts.ts"] : [])]
       .map(path => [path, createHash("sha256").update(readFileSync(join(root, path))).digest("hex")])),
+    ...(suite ? { evaluation: provenance() } : {}),
     protocol: PROTOCOL_VERSION, prompt: promptExperiment?.version ?? PROMPT_VERSION, runtimeBuild: RUNTIME_BUILD, context: CONTEXT, mode: MODE,
     experiment: { profileOnly: PROFILE, threads: THREADS ?? "runtime default", batchThreads: BATCH_THREADS ?? "runtime default",
       temperature: TEMPERATURE ?? "family default", prompt: promptExperiment ?? "production", selectedCases: caseIds ?? "all" },
@@ -390,7 +356,7 @@ async function main() {
     timeoutMs: TIMEOUT_MS, repeats, timerCheck: { requestedMs: 200, measuredMs: Math.round(now() - t0) },
     machine: { os: `${platform()} ${release()}`, cpu: cpus()[0]?.model, logicalCpus: cpus().length,
       totalRamGiB: +(totalmem() / 2 ** 30).toFixed(1), freeRamGiBAtStart: +(freemem() / 2 ** 30).toFixed(1), powerMode: "unmeasured" },
-    caseSet: SET === "instructions" ? "scripts/instruction-dev-cases.ts" : SET === "curriculum-coached" ? "scripts/curriculum-coached-cases.ts" : `scripts/${SET}-dev-cases.ts`,
+    caseSet: suite ? "scripts/eval-suite.ts" : SET === "instructions" ? "scripts/instruction-dev-cases.ts" : SET === "curriculum-coached" ? "scripts/curriculum-coached-cases.ts" : `scripts/${SET}-dev-cases.ts`,
     cases: devCases.map(c => ({ id: c.id, lesson: (c.lesson ?? firstRoom).info.id, instruction: c.instruction, followUps: c.followUps ?? [],
       scriptedAnswer: c.answer, expectation: c.expectation, ...(c.authoredQuestion ? { authoredQuestion: c.authoredQuestion } : {}) })),
     configs: [] as unknown[],
@@ -423,6 +389,7 @@ async function main() {
       for (const x of result.responses) if (x.question) console.log(`    asked: ${x.question}`);
       if (result.score.pass !== true) for (const x of result.responses) console.log(`    ${x.content.slice(0, 260)}`);
     }
+    if (suite) console.table(summarize(suite, attempts));
     const cancel = PROFILE ? "not run: profile only" : await cancelProbe(server);
     console.log("cancel", JSON.stringify(cancel));
     const peakMiB = peakWorkingSetMiB(server.child.pid);
@@ -469,6 +436,7 @@ async function main() {
       },
       attempts,
       profile: profileReplies(responses),
+      ...(suite ? { measures: summarize(suite, attempts) } : {}),
     });
     checkpoint();
   }

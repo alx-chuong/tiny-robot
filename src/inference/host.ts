@@ -20,6 +20,8 @@ export type Generation = Readonly<{
 export type StoreRead = Readonly<{ json: string | null; notice: string | null }>;
 
 export const isNative = (): boolean => isTauri();
+// Whether a live model host exists. The web build replaces this module with one that has it.
+export const isLive = isNative;
 
 const message = (e: unknown): string => typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
 const call = async <T>(command: string, args?: Record<string, unknown>): Promise<T> => {
@@ -42,3 +44,4 @@ export const host = {
   writeStore: (name: "progress" | "sessions" | "settings" | "comparisons", json: string) => call<void>("write_store", { name, json }),
   onProgress: (handler: (p: Progress) => void) => listen<Progress>("download-progress", e => handler(e.payload)),
 };
+export type Host = typeof host;

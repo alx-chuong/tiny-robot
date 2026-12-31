@@ -1,0 +1,9 @@
+{
+  "frozenOn": "2026-12-30",
+  "cases": "c8b7f9d63d77c9d4741a48886d25ae5b580f00f2d4b38a8b7435d22c582e59eb",
+  "scoring": {
+    "scripts/skill-test.ts": "98f1b8a5d1493048a84a2030a3d1dbfc36fd8dc2b76a9fcd6b84fbe886dface9",
+    "src/domain/world.ts": "b78b5a79ed2708f600f8bd220ef5f6290df83d9cc1ba02360b24e9684b8ba113",
+    "src/application/facts.ts": "fadc3c13e7804101e3e4dd8014de2d0e4260bfe0c831852f003db5c7f2e2a365"
+  }
+}
