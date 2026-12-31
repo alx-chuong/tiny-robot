@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createAttempt, pendingRequest, reduce } from "../application/attempt.ts";
 import { bestKey, turnScore } from "../application/score.ts";
 import { sameCell } from "../domain/world.ts";
@@ -71,6 +71,15 @@ const RESET = "M10 3a7 7 0 1 1-6.6 9.3l1.9-.6A5 5 0 1 0 6.5 6.4L8.6 8.5H3V2.9l2.
 const gb = (bytes: number) => `${(bytes / 1e9).toFixed(2)} GB`;
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const newId = () => crypto.randomUUID();
+const STAY: FocusOptions = { preventScroll: true };
+// Scrolls only `box`, never the page: just far enough to show all of `item`,
+// or its beginning when it is taller than the box.
+function revealIn(box: HTMLElement, item: HTMLElement): void {
+  const outer = box.getBoundingClientRect(), inner = item.getBoundingClientRect(), margin = 16;
+  const above = inner.top - outer.top - margin, below = inner.bottom - outer.bottom + margin;
+  if (above < 0) box.scrollTop += above;
+  else if (below > 0) box.scrollTop += Math.min(above, below);
+}
 const label = (w: World, id: string) => w.cubes.find(c => c.id === id)?.label ?? w.docks.find(d => d.id === id)?.label ?? id;
 const digits = (text: string) => text.replace(/\D+/g, "") || undefined;
 const where = (w: World, id: string): string => {
@@ -141,6 +150,7 @@ export function App() {
   const instructionBox = useRef<HTMLInputElement>(null), answerBox = useRef<HTMLInputElement>(null), primary = useRef<HTMLButtonElement>(null);
   const replayBack = useRef<HTMLButtonElement>(null);
   const historyList = useRef<HTMLOListElement>(null);
+  const goalCard = useRef<HTMLElement>(null), result = useRef<HTMLDivElement>(null);
 
   const model: CatalogModel | undefined = hostState?.catalog.find(m => m.id === selectedId);
   // Live play needs the selected model itself running: a comparison can leave
@@ -290,8 +300,10 @@ export function App() {
   }, [s, shown, runtime, model, hostState, score, sessions, progress, lesson]);
 
   // Focus follows the task: the reply box for a question, the instruction box after a turn.
-  useEffect(() => { if (s.phase === "clarifying") answerBox.current?.focus(); }, [s.phase]);
-  useEffect(() => { if (feedback && !met) instructionBox.current?.focus(); else if (feedback && met) primary.current?.focus(); }, [feedback !== null, met]);
+  // The page stays where the player left it; only a control the player asked
+  // for from elsewhere on the page (a replay, closing a comparison) may scroll it.
+  useEffect(() => { if (s.phase === "clarifying") answerBox.current?.focus(STAY); }, [s.phase]);
+  useEffect(() => { if (feedback && !met) instructionBox.current?.focus(STAY); else if (feedback && met) primary.current?.focus(STAY); }, [feedback !== null, met]);
   useEffect(() => { if (replay) replayBack.current?.focus(); }, [replay?.record.id]);
   // Accepted submissions leave a fresh composer; failed turns remain editable.
   useEffect(() => { if (s.attemptId > 0) setInstruction(""); }, [s.attemptId]);
@@ -322,7 +334,7 @@ export function App() {
     if (settling) return;
     if (s.phase === "generating" && s.pending) void host.cancelGeneration(s.pending.requestId);
     dispatch({ type: "reset" }); setReplay(null); lessonSession.current = newId(); timings.current = [];
-    setTimeout(() => instructionBox.current?.focus(), 0);
+    setTimeout(() => instructionBox.current?.focus(STAY), 0);
   };
   // Another lesson starts its own room and session; the loaded model and
   // saved records stay. Not while the robot is busy or a replay is shown.
@@ -334,7 +346,7 @@ export function App() {
     setLessonId(next.info.id); lessonSession.current = newId(); timings.current = [];
     setInstruction(""); setAnswer("");
     setRevealedHints(0);
-    setTimeout(() => (instructionBox.current ?? primary.current)?.focus(), 0);
+    setTimeout(() => (instructionBox.current ?? primary.current)?.focus(STAY), 0);
   };
   const startReplay = (record: TurnRecord) => {
     const frames = replayFrames(record);
@@ -345,12 +357,21 @@ export function App() {
   };
   const leaveReplay = () => {
     setReplay(null);
-    setTimeout(() => (met ? primary.current : instructionBox.current ?? primary.current)?.focus(), 0);
+    setTimeout(() => (met ? primary.current : instructionBox.current ?? primary.current)?.focus(STAY), 0);
   };
 
   const replayWorld = replay ? replayShown(replay) : null;
   const roomWorld = replayWorld ?? s.world;
   const replayFinished = replay !== null && finishedReplay(replay, settled);
+  // On wide windows the goal card scrolls inside a fixed height. Bring a new
+  // result into view there, and start a fresh room or replay at the goal.
+  const resultShown = replay ? replayFinished : feedback !== null;
+  useLayoutEffect(() => {
+    const card = goalCard.current;
+    if (!card) return;
+    if (resultShown && result.current) revealIn(card, result.current);
+    else if (replay || s.turns === 0) card.scrollTop = 0;
+  }, [resultShown, replay?.record.id, lessonId, s.turns === 0, comparison === null]);
   // A replay shows its own record's lesson, goal, card and results.
   const replayLesson = replay ? savedLesson(replay.record.lessonId, replay.record.lessonVersion) : undefined;
   const goalDeliveries = (replay ? replayLesson : lesson.info)?.goalDeliveries;
@@ -454,7 +475,7 @@ export function App() {
           mood={mood} speed={1} reducedMotion={reduced} bubble={!replay && s.phase === "clarifying" ? s.question?.question ?? null : null}
           stopSignal={stopSignal} summary={summary} onSettled={onSettled} />
       </section>
-      <aside className={`goal-card${view.number !== null && view.number >= 7 ? " complex" : ""}${puzzle ? " puzzle" : ""}`} aria-labelledby="goal-title">
+      <aside ref={goalCard} tabIndex={0} className={`goal-card${view.number !== null && view.number >= 7 ? " complex" : ""}${puzzle ? " puzzle" : ""}`} aria-labelledby="goal-title">
         <h2 id="goal-title">Goal</h2>
         {puzzle && <div className="puzzle-assistance"><p>{puzzle.chapter} · {puzzle.assistance}</p>
           {!replay && puzzle.hints.length > 0 && <button className="secondary" disabled={revealedHints >= puzzle.hints.length} onClick={() => setRevealedHints(n => n + 1)}>{revealedHints >= puzzle.hints.length ? "All clues revealed" : `Reveal clue (${revealedHints + 1}/${puzzle.hints.length})`}</button>}
@@ -481,6 +502,7 @@ export function App() {
           {puzzle && <ul>{equipmentRules(roomWorld).map(rule => <li key={rule}>{rule}</li>)}</ul>}
           <ul>{equipmentNotes(roomWorld).map(note => <li key={note}>{note}</li>)}</ul>
         </details>}
+        <div ref={result} className="result">
         <div className={!feedback ? "status" : met ? "status met" : s.outcome?.kind === "stopped" ? "status stopped" : "status unmet"}>
           <p role="status">{status}</p>
           {!replay && feedback?.problem && <p className="detail">{feedback.problem}</p>}
@@ -492,6 +514,7 @@ export function App() {
           {replay ? route === "missed" ? "After this turn: a restricted zone was entered; route constraint missed." : "After this turn: route constraints kept."
             : route === "missed" ? "A restricted zone was entered this session. Route constraint missed." : "Route constraints kept this session."}
         </p>}
+        </div>
         <dl className="facts">
           <div><dt>Turn</dt><dd>{replay ? replay.record.turn : s.turns}</dd></div>
           <div><dt>Energy</dt><dd>{roomWorld.energy}{view.energy === null || roomWorld.docks.some(d => d.charge) ? "" : ` / ${view.energy}`}</dd></div>
@@ -524,7 +547,7 @@ export function App() {
           <div className="prompt-row">
             <label className="field">
               <span className="label">Robot asks</span>
-              <span className="question">{s.question.question}</span>
+              <span className="question" tabIndex={0}>{s.question.question}</span>
               <input type="text" ref={answerBox} value={answer} maxLength={1000} placeholder="Type your reply" enterKeyHint="send"
                 onChange={e => setAnswer(e.target.value)}
                 onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); if (!e.repeat) sendAnswer(answer); } }} />
