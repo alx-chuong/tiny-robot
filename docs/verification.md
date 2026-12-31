@@ -1,6 +1,6 @@
 # Verification and limitations
 
-Updated December 30, 2026. Tiny Robot is an experimental Windows desktop project. Deterministic checks, historical model observations, and product acceptance are separate evidence.
+Updated December 31, 2026. Tiny Robot is an experimental Windows desktop project. Deterministic checks, historical model observations, and product acceptance are separate evidence.
 
 ## Local checks
 
@@ -8,15 +8,17 @@ Run from the repository root; see [development](development.md) for prerequisite
 
 | Check | Latest result |
 | --- | --- |
-| `npm run check` | Passed: TypeScript, 741 tests across 23 files, documentation links and fences |
+| `npm run check` | Passed: TypeScript, 749 tests across 24 files, documentation links and fences |
 | `npm run build` | Passed: production browser bundle |
 | `npm run fixture` | Passed: 104 deterministic scenarios plus retained cross-turn route history |
 | `npm run test:native -- --locked` | Passed: 15 Rust tests on Windows x64 |
 | `npm run build:desktop -- --ci -- --offline --locked` | December 29: 0.1.1 Windows executable built using the installed toolchain and pinned runtime artifacts |
-| `npm run package:windows -- --ci -- --offline --locked` | December 30: unsigned 0.1.2 Windows x64 NSIS preview built with both runtimes, app-local Microsoft C++ libraries, and dependency notices |
-| `npm audit` | December 30: no known npm vulnerabilities reported |
+| `npm run package:windows -- --ci -- --offline --locked` | December 31: unsigned 0.1.3 Windows x64 NSIS preview built with both runtimes, app-local Microsoft C++ libraries, and dependency notices |
+| `npm audit` | December 31: no known npm vulnerabilities reported |
 
-The 0.1.2 preview changes the robot's fixed rules (prompt `p7-small-steps-2`). They were tested with real models only in the experimental [browser edition](browser-edition.md). The desktop app has not been run with them, on either catalog model. The 0.1.2 installer was unpacked and its contents checked, but it was not installed or launched.
+The 0.1.3 preview keeps the play screen still when a turn ends. This was measured in Chrome with scripted replies on levels 1, 2, 7 and 51, at window sizes from 390x844 to 1920x1080 and with 200% zoom emulated. It was not checked in the packaged desktop app. The 0.1.3 installer was unpacked and its contents checked, but it was not installed or launched.
+
+The 0.1.2 preview changed the robot's fixed rules (prompt `p7-small-steps-2`). They were tested with real models only in the experimental [browser edition](browser-edition.md). The desktop app has not been run with them, on either catalog model. The 0.1.2 installer was unpacked and its contents checked, but it was not installed or launched.
 
 GitHub Actions repeats the first three checks on Linux and the Rust tests on Windows for every pull request and every push to `main`. It downloads no model or llama.cpp runtime and builds no installer, so it does not cover real inference or packaging.
 
