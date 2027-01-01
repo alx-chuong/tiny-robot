@@ -1,16 +1,17 @@
 import { createHash } from "node:crypto";
-import { createWriteStream } from "node:fs";
-import { mkdir, rename, rm } from "node:fs/promises";
+import { mkdir, open, rename, rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { Artifact } from "./artifacts.ts";
 
-// Pipeline propagates network and disk errors and closes the writer before
-// cleanup. The existing verified target is replaced only after both checks pass.
+// Pipeline can reject before its writer has opened or closed, so the partial file
+// is opened first and its handle closed before rename or cleanup. The existing
+// verified target is replaced only after both checks pass.
 export async function downloadArtifact(artifact: Pick<Artifact, "id" | "url" | "bytes" | "sha256">, file: string): Promise<void> {
   const partial = file + ".partial";
   await mkdir(dirname(file), { recursive: true });
   await rm(partial, { force: true });
+  const handle = await open(partial, "wx");
   try {
     const response = await fetch(artifact.url, { redirect: "follow" });
     if (!response.ok || !response.body) throw new Error(`${artifact.id}: HTTP ${response.status}`);
@@ -27,12 +28,14 @@ export async function downloadArtifact(artifact: Pick<Artifact, "id" | "url" | "
         }
         yield chunk;
       }
-    }, createWriteStream(partial, { flags: "wx" }));
+    }, handle.createWriteStream());
     const digest = hash.digest("hex");
     if (received !== artifact.bytes || digest !== artifact.sha256)
       throw new Error(`${artifact.id}: verification failed (${received} bytes, sha256 ${digest})`);
+    await handle.close();
     await rename(partial, file);
   } finally {
-    await rm(partial, { force: true });
+    // Closing twice is harmless; a close error must not skip the removal.
+    try { await handle.close(); } finally { await rm(partial, { force: true }); }
   }
 }
