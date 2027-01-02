@@ -56,6 +56,8 @@ or claims of a validated human difficulty curve. Learner testing remains open.
   direction is unrestricted. BFS honors these physical restrictions automatically;
   the player still must communicate soft quiet-patch avoidance on every move.
 
+Energy reserves are checked at the finish. Energy may dip below the reserve before charging.
+
 Earlier heavy carrying, finite charging and plate gates combine with these rules.
 Only move_to, pick_up and place exist. A cube can occupy a normal, keyed, plate,
 charger or receiving dock; one cube is carried at a time. The fourth cube is green
@@ -80,7 +82,7 @@ set labels all seventy staged feasibility cases separately from fourteen goal-on
 challenges. The latter get at most four turns and stop when the objective is met;
 their failures remain failures. Neither set establishes learner acceptance or model
 release qualification. Old levels and saved pair recordings keep their identities;
-new exact comparisons require a fresh p7-small-steps-2 turn. Recent turn history also
+new exact comparisons require a fresh `p8-room-rules-1` turn. Recent turn history also
 respects the unchanged native four-megabyte storage limit.
 
 ## Complete level index
@@ -112,53 +114,53 @@ amount; the goal names required finite charging stops and reserves.
 | 48 | The long way back | 8×8 | 54 | 2 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 6. |
 | 49 | Double release | 8×8 | 56 | 2 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 6. |
 | 50 | After the lights go out | 8×8 | 47 | 2 | 6 | A → Dock 2; B → Dock 1; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 6. |
-| 51 | Someone at the other end | 6×6 | 36 | 2 | 3 | A → Dock 1; B → Dock 3; C → Dock 2. All other docks empty. Keep at least 1 energy. |
-| 52 | Send the key | 6×6 | 43 | 2 | 3 | A → Dock 1; B → Dock 3; C → Dock 8. All other docks empty. Keep at least 1 energy. |
-| 53 | Power on arrival | 7×7 | 41 | 2 | 3 | A → Dock 1; B → Dock 3; C → Dock 2. All other docks empty. Use each charger at Docks 1. Keep at least 1 energy. |
-| 54 | Leave the sender behind | 7×7 | 55 | 2 | 4 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Keep at least 1 energy. |
-| 55 | The return channel | 7×7 | 66 | 2 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Keep at least 1 energy. |
-| 56 | Freight without the trip | 8×8 | 52 | 1 | 4 | A → Dock 1; B → Dock 8; C → Dock 2. All other docks empty. Activate memory Gate 1. Use each charger at Docks 1. Keep at least 1 energy. |
-| 57 | Two receivers | 8×8 | 36 | 1 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 3, 2. Keep at least 1 energy. |
-| 58 | A charged exchange | 8×8 | 55 | 1 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 8. Keep at least 1 energy. |
-| 59 | Power from two sides | 8×8 | 56 | 1 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 6, 8. Keep at least 1 energy. |
-| 60 | Nothing stays at the sender | 8×8 | 47 | 1 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 8. Keep at least 1 energy. |
-| 61 | Follow the floor | 7×7 | 58 | 1 | 4 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Keep at least 2 energy. |
-| 62 | Against the current | 7×7 | 63 | 1 | 4 | A → Dock 8; B → Dock 1; C → Dock 2. All other docks empty. Keep at least 2 energy. |
-| 63 | A one-way memory | 7×7 | 69 | 1 | 4 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Keep at least 2 energy. |
-| 64 | Cross traffic | 7×7 | 41 | 1 | 3 | A → Dock 1; B → Dock 3; C → Dock 2. All other docks empty. Keep at least 2 energy. |
-| 65 | Signals at the junction | 8×8 | 75 | 1 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Keep at least 2 energy. |
-| 66 | Return through the junction | 8×8 | 43 | 1 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 8. Keep at least 2 energy. |
-| 67 | Heavy traffic | 8×8 | 59 | 1 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 8. Keep at least 2 energy. |
-| 68 | Every detour counts | 8×8 | 58 | 1 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Use each charger at Docks 7, 6. Keep at least 2 energy. |
-| 69 | Arrival lane | 8×8 | 39 | 1 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 3, 2. Keep at least 2 energy. |
-| 70 | The final junction | 8×8 | 51 | 1 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 6, 8. Keep at least 2 energy. |
-| 71 | Crossed signals | 8×8 | 59 | 1 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 8. Keep at least 3 energy. |
-| 72 | Release and return | 8×8 | 50 | 1 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 6. Keep at least 3 energy. |
-| 73 | Exchange at the boundary | 8×8 | 50 | 1 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 8. Keep at least 3 energy. |
-| 74 | A chain of arrivals | 8×8 | 40 | 1 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 3, 2. Keep at least 3 energy. |
-| 75 | The fourth operator | 8×8 | 68 | 1 | 8 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6. Keep at least 3 energy. |
-| 76 | Weighted decisions | 8×8 | 73 | 0 | 8 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6. Keep at least 3 energy. |
-| 77 | Keep something in reserve | 8×8 | 53 | 0 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 6, 8. Keep at least 3 energy. |
-| 78 | An operator in transit | 8×8 | 71 | 0 | 8 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6. Keep at least 3 energy. |
-| 79 | The quiet exchange | 8×8 | 57 | 0 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 8. Never enter quiet-patch. Keep at least 3 energy. |
-| 80 | The workshop chain | 8×8 | 57 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Keep at least 3 energy. |
-| 81 | Conserve the signal | 8×8 | 75 | 0 | 8 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6. Keep at least 4 energy. |
-| 82 | Lean relay | 8×8 | 41 | 0 | 6 | A → Dock 2; B → Dock 1; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 6, 8. Keep at least 4 energy. |
-| 83 | No spare current | 8×8 | 51 | 0 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 6. Keep at least 4 energy. |
-| 84 | The expensive return | 8×8 | 49 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Keep at least 4 energy. |
-| 85 | Exchange without waste | 8×8 | 57 | 0 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 8. Keep at least 4 energy. |
-| 86 | Quiet power | 8×8 | 47 | 0 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 6, 8. Never enter quiet-patch. Keep at least 4 energy. |
-| 87 | The narrow margin | 8×8 | 58 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Never enter quiet-patch. Keep at least 4 energy. |
-| 88 | Arrival on reserve | 8×8 | 25 | 0 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 3, 2. Never enter quiet-patch. Keep at least 4 energy. |
-| 89 | Reverse the account | 8×8 | 51 | 0 | 9 | A → Dock 2; B → Dock 1; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Keep at least 4 energy. |
-| 90 | Balance the ledger | 8×8 | 50 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Never enter quiet-patch. Keep at least 4 energy. |
-| 91 | First seal | 8×8 | 67 | 0 | 8 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6. Keep at least 6 energy. |
-| 92 | Second seal | 8×8 | 55 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Keep at least 6 energy. |
-| 93 | Cargo beyond the locks | 8×8 | 77 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Keep at least 6 energy. |
-| 94 | Silence at the locks | 8×8 | 53 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Never enter quiet-patch. Keep at least 6 energy. |
-| 95 | New operators | 8×8 | 49 | 0 | 9 | A → Dock 1; C → Dock 2; D → Dock 8; B → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Keep at least 6 energy. |
-| 96 | The long retrieval | 8×8 | 82 | 0 | 9 | A → Dock 1; C → Dock 2; D → Dock 8; B → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Keep at least 6 energy. |
-| 97 | Another side of the lock | 8×8 | 75 | 0 | 9 | A → Dock 2; D → Dock 1; B → Dock 8; C → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Keep at least 6 energy. |
-| 98 | No borrowed answers | 8×8 | 50 | 0 | 9 | A → Dock 1; D → Dock 2; B → Dock 8; C → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Never enter quiet-patch. Keep at least 6 energy. |
-| 99 | One last reserve | 8×8 | 71 | 0 | 9 | A → Dock 2; B → Dock 1; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Never enter quiet-patch. Keep at least 6 energy. |
-| 100 | The hundredth room | 8×8 | 78 | 0 | 9 | A → Dock 2; D → Dock 1; B → Dock 8; C → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Never enter quiet-patch. Keep at least 6 energy. |
+| 51 | Someone at the other end | 6×6 | 36 | 2 | 3 | A → Dock 1; B → Dock 3; C → Dock 2. All other docks empty. Finish with at least 1 energy. |
+| 52 | Send the key | 6×6 | 43 | 2 | 3 | A → Dock 1; B → Dock 3; C → Dock 8. All other docks empty. Finish with at least 1 energy. |
+| 53 | Power on arrival | 7×7 | 41 | 2 | 3 | A → Dock 1; B → Dock 3; C → Dock 2. All other docks empty. Use each charger at Docks 1. Finish with at least 1 energy. |
+| 54 | Leave the sender behind | 7×7 | 55 | 2 | 4 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Finish with at least 1 energy. |
+| 55 | The return channel | 7×7 | 66 | 2 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Finish with at least 1 energy. |
+| 56 | Freight without the trip | 8×8 | 52 | 1 | 4 | A → Dock 1; B → Dock 8; C → Dock 2. All other docks empty. Activate memory Gate 1. Use each charger at Docks 1. Finish with at least 1 energy. |
+| 57 | Two receivers | 8×8 | 36 | 1 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 3, 2. Finish with at least 1 energy. |
+| 58 | A charged exchange | 8×8 | 55 | 1 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 8. Finish with at least 1 energy. |
+| 59 | Power from two sides | 8×8 | 56 | 1 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 6, 8. Finish with at least 1 energy. |
+| 60 | Nothing stays at the sender | 8×8 | 47 | 1 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 8. Finish with at least 1 energy. |
+| 61 | Follow the floor | 7×7 | 58 | 1 | 4 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Finish with at least 2 energy. |
+| 62 | Against the current | 7×7 | 63 | 1 | 4 | A → Dock 8; B → Dock 1; C → Dock 2. All other docks empty. Finish with at least 2 energy. |
+| 63 | A one-way memory | 7×7 | 69 | 1 | 4 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Finish with at least 2 energy. |
+| 64 | Cross traffic | 7×7 | 41 | 1 | 3 | A → Dock 1; B → Dock 3; C → Dock 2. All other docks empty. Finish with at least 2 energy. |
+| 65 | Signals at the junction | 8×8 | 75 | 1 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Finish with at least 2 energy. |
+| 66 | Return through the junction | 8×8 | 43 | 1 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 8. Finish with at least 2 energy. |
+| 67 | Heavy traffic | 8×8 | 59 | 1 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 8. Finish with at least 2 energy. |
+| 68 | Every detour counts | 8×8 | 58 | 1 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Use each charger at Docks 7, 6. Finish with at least 2 energy. |
+| 69 | Arrival lane | 8×8 | 39 | 1 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 3, 2. Finish with at least 2 energy. |
+| 70 | The final junction | 8×8 | 51 | 1 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 6, 8. Finish with at least 2 energy. |
+| 71 | Crossed signals | 8×8 | 59 | 1 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 8. Finish with at least 3 energy. |
+| 72 | Release and return | 8×8 | 50 | 1 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 6. Finish with at least 3 energy. |
+| 73 | Exchange at the boundary | 8×8 | 50 | 1 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 8. Finish with at least 3 energy. |
+| 74 | A chain of arrivals | 8×8 | 40 | 1 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 3, 2. Finish with at least 3 energy. |
+| 75 | The fourth operator | 8×8 | 68 | 1 | 8 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6. Finish with at least 3 energy. |
+| 76 | Weighted decisions | 8×8 | 73 | 0 | 8 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6. Finish with at least 3 energy. |
+| 77 | Keep something in reserve | 8×8 | 53 | 0 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 6, 8. Finish with at least 3 energy. |
+| 78 | An operator in transit | 8×8 | 71 | 0 | 8 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6. Finish with at least 3 energy. |
+| 79 | The quiet exchange | 8×8 | 57 | 0 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 8. Never enter quiet-patch. Finish with at least 3 energy. |
+| 80 | The workshop chain | 8×8 | 57 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Finish with at least 3 energy. |
+| 81 | Conserve the signal | 8×8 | 75 | 0 | 8 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6. Finish with at least 4 energy. |
+| 82 | Lean relay | 8×8 | 41 | 0 | 6 | A → Dock 2; B → Dock 1; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 6, 8. Finish with at least 4 energy. |
+| 83 | No spare current | 8×8 | 51 | 0 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 6. Finish with at least 4 energy. |
+| 84 | The expensive return | 8×8 | 49 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Finish with at least 4 energy. |
+| 85 | Exchange without waste | 8×8 | 57 | 0 | 5 | A → Dock 2; B → Dock 8; C → Dock 1. All other docks empty. Activate memory Gate 1. Use each charger at Docks 5, 8. Finish with at least 4 energy. |
+| 86 | Quiet power | 8×8 | 47 | 0 | 6 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 6, 8. Never enter quiet-patch. Finish with at least 4 energy. |
+| 87 | The narrow margin | 8×8 | 58 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Never enter quiet-patch. Finish with at least 4 energy. |
+| 88 | Arrival on reserve | 8×8 | 25 | 0 | 5 | A → Dock 1; B → Dock 2; C → Dock 8. All other docks empty. Activate memory Gate 1. Use each charger at Docks 3, 2. Never enter quiet-patch. Finish with at least 4 energy. |
+| 89 | Reverse the account | 8×8 | 51 | 0 | 9 | A → Dock 2; B → Dock 1; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Finish with at least 4 energy. |
+| 90 | Balance the ledger | 8×8 | 50 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Never enter quiet-patch. Finish with at least 4 energy. |
+| 91 | First seal | 8×8 | 67 | 0 | 8 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6. Finish with at least 6 energy. |
+| 92 | Second seal | 8×8 | 55 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Finish with at least 6 energy. |
+| 93 | Cargo beyond the locks | 8×8 | 77 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Finish with at least 6 energy. |
+| 94 | Silence at the locks | 8×8 | 53 | 0 | 9 | A → Dock 1; B → Dock 2; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Never enter quiet-patch. Finish with at least 6 energy. |
+| 95 | New operators | 8×8 | 49 | 0 | 9 | A → Dock 1; C → Dock 2; D → Dock 8; B → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Finish with at least 6 energy. |
+| 96 | The long retrieval | 8×8 | 82 | 0 | 9 | A → Dock 1; C → Dock 2; D → Dock 8; B → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Finish with at least 6 energy. |
+| 97 | Another side of the lock | 8×8 | 75 | 0 | 9 | A → Dock 2; D → Dock 1; B → Dock 8; C → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Finish with at least 6 energy. |
+| 98 | No borrowed answers | 8×8 | 50 | 0 | 9 | A → Dock 1; D → Dock 2; B → Dock 8; C → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Never enter quiet-patch. Finish with at least 6 energy. |
+| 99 | One last reserve | 8×8 | 71 | 0 | 9 | A → Dock 2; B → Dock 1; C → Dock 8; D → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Never enter quiet-patch. Finish with at least 6 energy. |
+| 100 | The hundredth room | 8×8 | 78 | 0 | 9 | A → Dock 2; D → Dock 1; B → Dock 8; C → Dock 7. All other docks empty. Activate both memory gates. Use each charger at Docks 5, 6, 10. Never enter quiet-patch. Finish with at least 6 energy. |

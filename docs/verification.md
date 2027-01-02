@@ -1,20 +1,24 @@
 # Verification and limitations
 
-Updated December 31, 2026. Tiny Robot is an experimental Windows desktop project. Deterministic checks, historical model observations, and product acceptance are separate evidence.
+Updated January 1, 2027. Tiny Robot is an experimental Windows desktop project. Deterministic checks, historical model observations, and product acceptance are separate evidence.
 
 ## Local checks
+
+The [offline campaign capability audit](campaign-capability.md) checks that all 100 levels admit scripted solutions through the compact reply protocol and documents the discrepancies in the historical p7 rules. The current source uses `p8-room-rules-1`. Its regression tests cover factual status, action limits, route selection, avoidance scope, equipment and finish reserves. The p8 Windows Vulkan smoke run used the development harness with Qwen3 4B. All 22 responses parsed, but only held-cube continuation and declining a throw passed among 11 selected cases. Four attempts began with an out-of-reach pickup. The level 4 case used different wording from December and failed before moving. This run had no matched desktop baseline. Neither Gemma nor the Mac build was tested with p8 inference.
 
 Run from the repository root; see [development](development.md) for prerequisites.
 
 | Check | Latest result |
 | --- | --- |
-| `npm run check` | Passed: TypeScript, 749 tests across 24 files, documentation links and fences |
+| `npm run check` | Passed with TypeScript, 754 tests across 25 files, documentation links and fences |
 | `npm run build` | Passed: production browser bundle |
 | `npm run fixture` | Passed: 104 deterministic scenarios plus retained cross-turn route history |
 | `npm run test:native -- --locked` | Passed: 15 Rust tests on Windows x64 |
-| `npm run build:desktop -- --ci -- --offline --locked` | December 29: 0.1.1 Windows executable built using the installed toolchain and pinned runtime artifacts |
-| `npm run package:windows -- --ci -- --offline --locked` | December 31: unsigned 0.1.3 Windows x64 NSIS preview built with both runtimes, app-local Microsoft C++ libraries, and dependency notices |
+| `npm run build:desktop -- --ci -- --offline --locked` | 0.1.4 Windows executable built with the installed toolchain and pinned runtime artifacts |
+| `npm run package:windows -- --ci -- --offline --locked` | Unsigned 0.1.4 Windows x64 NSIS preview built with both runtimes, app-local Microsoft C++ libraries, and dependency notices |
 | `npm audit` | December 31: no known npm vulnerabilities reported |
+
+The 0.1.4 Windows installer was unpacked and checked against the build inputs. Installation, upgrade and launch on Windows remain unverified. The browser check covered keyboard navigation and goal wording on eight levels at desktop and phone widths.
 
 The 0.1.3 preview keeps the play screen still when a turn ends. This was measured in Chrome with scripted replies on levels 1, 2, 7 and 51, at window sizes from 390x844 to 1920x1080 and with 200% zoom emulated. It was not checked in the packaged desktop app. The 0.1.3 installer was unpacked and its contents checked, but it was not installed or launched.
 

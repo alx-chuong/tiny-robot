@@ -25,7 +25,7 @@ export const PUZZLE_LESSONS: readonly Lesson[] = PUZZLE_ROWS.map((row, i): Lesso
   if (!tuning) throw Error(`Missing fixed puzzle tuning for level ${number}`);
   const create = () => ({ ...buildPuzzleRoom(row, tuning.energy), ...(tuning.lanes?.length ? { lanes: tuning.lanes } : {}) });
   const avoid = row.avoid ? ["quiet-patch"] : [];
-  const goal = `${targets.map(t => `${t.cubeId.slice(5).toUpperCase()} → Dock ${t.dockId.slice(5)}`).join("; ")}. All other docks empty.${memory.length ? ` Activate ${memory.length === 1 ? "memory Gate 1" : "both memory gates"}.` : ""}${charges.length ? ` Use each charger at Docks ${charges.map(id => id.slice(5)).join(", ")}.` : ""}${avoid.length ? " Never enter quiet-patch." : ""}${reserve ? ` Keep at least ${reserve} energy.` : ""}`;
+  const goal = `${targets.map(t => `${t.cubeId.slice(5).toUpperCase()} → Dock ${t.dockId.slice(5)}`).join("; ")}. All other docks empty.${memory.length ? ` Activate ${memory.length === 1 ? "memory Gate 1" : "both memory gates"}.` : ""}${charges.length ? ` Use each charger at Docks ${charges.map(id => id.slice(5)).join(", ")}.` : ""}${avoid.length ? " Never enter quiet-patch." : ""}${reserve ? ` Finish with at least ${reserve} energy.` : ""}`;
   const evaluate: Lesson["evaluator"]["evaluate"] = (world, facts) => {
     const delivered = targets.every(t => cubeOn(world, t.cubeId, t.dockId));
     const route = avoid.length ? avoid.some(id => facts.enteredZoneIds.includes(id)) ? "missed" : "kept" : null;
@@ -47,7 +47,7 @@ export const PUZZLE_LESSONS: readonly Lesson[] = PUZZLE_ROWS.map((row, i): Lesso
       const done = targets.filter(t => cubeOn(s.world, t.cubeId, t.dockId)).length;
       const missing = [...charges.filter(id => s.world.docks.find(d => d.id === id)?.charge?.uses !== 0).map(id => `charger ${id.slice(5)} unused`),
         ...memory.filter(id => !s.world.gates?.find(g => g.id === id)?.latched).map(id => `${id} not activated`)];
-      const result = `${done}/${targets.length} final placements.${missing.length ? ` Still required: ${missing.join("; ")}.` : ""}${s.world.energy < reserve ? ` Reserve short by ${reserve - s.world.energy}.` : ""}`;
+      const result = `${done}/${targets.length} final placements.${missing.length ? ` Still required: ${missing.join("; ")}.` : ""}${s.world.energy < reserve ? ` Finish reserve short by ${reserve - s.world.energy}.` : ""}`;
       return { result: e.route === "missed" ? `${result} A restricted zone was entered.` : result, problem,
         next: e.route === "missed" ? "Reset to clear the route violation." : s.world.energy === 0 ? "Reset to restore the energy budget." : null };
     } };

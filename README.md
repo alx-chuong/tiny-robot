@@ -12,9 +12,15 @@ Tell a robot which cubes to deliver, explain the constraints, and watch a local 
 
 *Actual browser preview of level 100. No model is loaded in this capture; live inference runs in the desktop app.*
 
-**[Download for Windows](https://github.com/alx-chuong/tiny-robot/releases/download/v0.1.3-preview.1/Tiny-Robot-0.1.3-Windows-x64-Setup.exe)** · [Install and first play](docs/install.md) · [Release notes and checksums](https://github.com/alx-chuong/tiny-robot/releases/tag/v0.1.3-preview.1)
+**[Download for Windows](https://github.com/alx-chuong/tiny-robot/releases/download/v0.1.4-preview.1/Tiny-Robot-0.1.4-Windows-x64-Setup.exe)** · [Apple silicon preview](https://github.com/alx-chuong/tiny-robot/releases/tag/v0.1.4-macos-preview.1) · [Install and first play](docs/install.md) · [Release notes and checksums](https://github.com/alx-chuong/tiny-robot/releases/tag/v0.1.4-preview.1)
 
-**Status:** free experimental Windows x64 preview. The unsigned installer includes the app and CPU/Vulkan runtimes; download your chosen model separately inside the app (2.50-5.15 GB). No developer tools or account needed. Clean-machine installation and Linux/macOS support remain unverified.
+**Status:** experimental previews for Windows x64 and Apple silicon. The unsigned Windows installer includes the app and CPU/Vulkan runtimes; download your chosen model separately inside the app (2.50-5.15 GB). No developer tools or account needed. The Mac preview is ad-hoc signed and unnotarized. Clean-machine installation remains unverified.
+
+## What changed in 0.1.4
+
+The robot gets room facts and action rules without worked examples. Goals now make clear how much energy must remain at the finish. Scoring and saves are unchanged.
+
+All 100 levels have [scripted solutions](docs/campaign-capability.md). A model can still choose the wrong dock or skip a step. Qwen3 4B completed 2 of 11 selected desktop checks with the new rules. See [verification](docs/verification.md) and the [level 4 investigation](docs/level4-investigation.md).
 
 ## What it does
 

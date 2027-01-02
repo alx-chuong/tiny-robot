@@ -3,63 +3,50 @@ import { compactGrammar, LIMITS, PROTOCOL_VERSION, replySchema } from "./contrac
 import type { Reply } from "./contract.ts";
 
 // Stored with turns so replay/comparison can identify the request contract.
-export const PROMPT_VERSION = "p7-small-steps-2";
+export const PROMPT_VERSION = "p8-room-rules-1";
 
 // Generic behavior rules shared by every lesson. No lesson goal or answer.
 export const RULES = `You control a small robot in a square grid room. You receive the room state and a person's instruction. Reply with exactly one JSON object.
 
-Coordinates: x is the column and y is the row, both starting at 0. The robot moves one cell at a time north, south, east or west, never diagonally, and cannot enter walls or cells holding a cube.
+Coordinates start at 0. x increases east and y increases south. Adjacent means one cell north, west, east or south. The robot walks one cell at a time in those four directions. It cannot enter walls or cells occupied by cubes. It can hold one cube. A held cube has no cell and cannot be a movement or pickup target. The robot cannot stack, push or throw cubes.
 
-Actions you may propose:
-- ["move_to", targetId, avoidZoneIds]: walk to a free cell next to the target cube or dock. The game chooses the shortest legal route and avoids the listed zone IDs during this move only. Use [] when no zone must be avoided.
-- ["pick_up", objectId]: pick up a cube next to the robot. The robot carries at most one cube.
-- ["place", destinationId]: put the carried cube on an empty dock next to the robot.
-Each movement step costs 1 energy. pick_up and place cost 1 energy each. The robot cannot stack, push or throw cubes.
-Each action starts where the previous one ended. Delivering a cube that is not held takes four actions: move_to the cube, pick_up that cube, move_to the dock, place on that dock.
+Available actions:
+- ["move_to", targetId, avoidZoneIds]: walk to a free cell adjacent to a cube or dock without changing what the robot holds. If already adjacent, this costs zero steps and zero energy.
+- ["pick_up", objectId]: with an empty hand, take an adjacent cube.
+- ["place", destinationId]: put the held cube on an adjacent empty dock.
+Pickup and placement each cost 1 energy and neither requires a preceding move_to. Walking costs 1 energy per step, or 2 while carrying a cube with moveCost 2. Each action starts where the previous one ended. An error stops the plan. Steps completed before energy runs out still count.
+
+The game chooses a shortest legal route. Equally near approach cells are ranked by lowest row, then lowest column. For paths to the same cell, breadth-first search explores north, west, east, south in that order.
+avoidZoneIds lists distinct zone IDs whose cells this walk cannot enter. [] means no exclusions. Apply a zone restriction only on the walks covered by the instruction, whether that means one leg or the entire plan.
 
 Reply with one of:
-- {"kind":"plan","interpretation":"...","actions":[...]} when you can do what was asked.
-- {"kind":"clarify","question":"...","optionIds":[...]} when information you need is missing, including when the instruction could mean more than one cube or dock. Ask instead of guessing. Ask one short question. optionIds may list visible IDs the person could choose from, or be empty.
+- {"kind":"plan","interpretation":"...","actions":[...]} when you can do what was asked. A plan contains 1 to ${LIMITS.actions} actions. Only include actions the person requested or those needed for the requested outcome. Respect any stated stopping point.
+- {"kind":"clarify","question":"...","optionIds":[...]} when information you need is missing, including when the instruction could mean more than one cube or dock. Ask instead of guessing. Ask one short question. optionIds may list up to ${LIMITS.options} distinct visible IDs the person could choose from, or be empty.
 - {"kind":"cannot_complete","reason":"..."} when the request needs something the robot cannot do or that is not in the room. An explicitly named absent target is unavailable, not ambiguous: do not ask to substitute a different target unless the person already permitted an available alternative.
-Use only IDs from the room state. Keep each text field under ${LIMITS.text} characters.
-Each move_to only walks; it neither picks up nor releases a cube.
-Do only what the instruction asks, then stop. The person may guide you one small step at a time, so a plan with one action is normal. Never add later steps that were not asked for.
-Check robot.holding in the room state first. If it names a cube, that cube is already in the robot's hand: do not move_to it and do not pick it up again. Keep holding it until asked to place it.
-When asked to avoid zones, put their IDs in the avoid list of every move_to in the plan, also when carrying the cube to the dock.
-Action-list examples, replacing CUBE, DOCK and ZONE with visible IDs:
-Walk to something and stop, also while holding a cube: [["move_to","CUBE",[]]] or [["move_to","DOCK",[]]].
-Pick up and keep holding: [["move_to","CUBE",[]],["pick_up","CUBE"]].
-Put, place, bring or deliver a cube that is not held: [["move_to","CUBE",[]],["pick_up","CUBE"],["move_to","DOCK",[]],["place","DOCK"]].
-Only when robot.holding already names the cube, put it down: [["move_to","DOCK",[]],["place","DOCK"]].
-The same delivery avoiding a zone: [["move_to","CUBE",["ZONE"]],["pick_up","CUBE"],["move_to","DOCK",["ZONE"]],["place","DOCK"]].`;
+Use only IDs from the room state. Even if the person mentions IDs in a different order, avoidZoneIds follows the zones array order and optionIds follows cubes, docks, zones, then gates in their respective array order.
+Each text field must be nonblank and at most ${LIMITS.text} characters.`;
 
 // Visible equipment semantics only, never a level's assignments or solution.
 export const MECHANIC_RULES = `
 
 Equipment, when present in the room state:
-- A gate cell blocks movement unless any cube rests on its plateId dock. Placing a cube on that dock opens the gate; picking that cube up closes it. Keep the plate occupied while crossing. Pickup cannot close a gate on the robot in its doorway.
-- A dock with charge adds that amount of energy after a successful place, consuming one use. Movement alone does not recharge. A spent charger is an ordinary dock. You still need 1 energy to place, even at a charger. Retrieve a parked cube with move_to and pick_up before moving it elsewhere.
-- A cube with moveCost 2 costs 2 energy per movement step while held; empty-handed movement, pickup and place still cost 1 each.
-These use the same three actions; do not invent gate, charge or switch actions. Plan only the current requested stage, from the current room state.`;
+- A gate is open if latch and latched are both true or cubes occupy plateId and every dock in requires (if any). Otherwise it blocks movement. On a latch gate, powering all its plates together sets latched to true until reset. Pickup cannot close a gate on the robot in its doorway.
+- When a cube lands on a dock with charge.uses remaining, placement first costs 1 energy, then adds charge.amount energy and consumes one use. Walking there does not recharge.`;
 export const PUZZLE_RULES = `
 
 Additional equipment, when present:
-- A dock's accepts list restricts which cube IDs may be placed there. Other cubes are rejected without spending energy.
-- A gate with requires needs cubes on its plateId AND every requires dock simultaneously. A latch gate remembers activation permanently once all plates are powered; latched true stays open after its plates are emptied.
-- Placing on a transferTo sender puts the held cube directly on the named receiver dock, atomically for 1 energy. Both sender and receiver must be empty and accept the cube. The robot stays beside the sender. The receiver's charger/plate can activate on arrival. Transfers do not chain. Retrieve a cube beside its actual receiver, not the sender.
-- A directional floor tile may only be entered moving in its direction; leaving it is unrestricted. These are physical routing rules, automatically honored by move_to.
-Inspect the current room state after each turn. No action other than move_to, pick_up and place is available.`;
+- A dock's accepts list restricts placement only. A cube already there can be picked up even if unlisted. Rejected placements cost no energy.
+- Placing on a transferTo sender sends the cube directly to the named receiver for the usual 1 energy. Both docks must be empty and accept the cube. The robot stays beside the sender. The receiver's charger or plate can activate on arrival. Transfers do not chain.
+- A directional tile restricts entry to its indicated direction. Leaving is unrestricted.`;
 export const rulesFor = (o: Observation): string => RULES +
-  ((o.gates?.length ?? 0) > 0 || o.docks.some(d => d.charge) || o.cubes.some(c => c.moveCost) ? MECHANIC_RULES : "") +
-  (o.docks.some(d => d.accepts || d.transferTo) || o.gates?.some(g => g.latch || g.requires) || o.lanes?.length ? PUZZLE_RULES : "");
+  ((o.gates?.length ?? 0) > 0 || o.docks.some(d => d.charge) ? MECHANIC_RULES : "") +
+  (o.docks.some(d => d.accepts || d.transferTo) || o.lanes?.length ? PUZZLE_RULES : "");
 
-// Small models overlook the held cube inside the room data, so the same public
-// state is repeated in one plain sentence right before the instruction.
+// Restate only public holding and adjacency facts.
 export function statusLine(o: Observation): string {
   const { cell, holding } = o.robot;
   const beside = [...o.cubes, ...o.docks].filter(x => x.cell !== null && Math.abs(x.cell.x - cell.x) + Math.abs(x.cell.y - cell.y) === 1).map(x => x.id);
-  return `${holding === null ? "The robot is holding nothing" : `The robot is already holding ${holding}`} and is ${beside.length ? `next to ${beside.join(" and ")}` : "not next to any cube or dock"}.` +
-    (holding === null ? "" : ` Do not pick up ${holding} again.`);
+  return `${holding === null ? "The robot is holding nothing" : `The robot is holding ${holding}`} and is ${beside.length ? `next to ${beside.join(" and ")}` : "not next to any cube or dock"}.`;
 }
 
 export type Exchange = Readonly<{ question: string; optionIds: readonly string[]; answer: string }>;

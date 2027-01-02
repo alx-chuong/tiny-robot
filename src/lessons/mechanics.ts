@@ -57,7 +57,7 @@ const specs: readonly Spec[] = [
     goal: "Deliver A to Dock 1 and C to Dock 2; keep B on pressure-plate Dock 3. Use charger Dock 4 once before finishing. Placing a cube there adds 20 energy; it has one charge.",
     hint: "Place C on Dock 4 to recharge, deliver A, then retrieve C for Dock 2. Walking to the charger alone does not recharge." },
   { id: "heavy-freight", title: "Carry heavy freight", targets: pair, charges: ["dock-4"], reserve: 2, create: () => poweredRoom(14, true),
-    goal: "A is heavy: each step carrying it costs 2 energy. Finish A on Dock 1, C on Dock 2, B on Dock 3. Use charger Dock 4 and keep at least 2 energy.",
+    goal: "A is heavy: each step carrying it costs 2 energy. Finish A on Dock 1, C on Dock 2, B on Dock 3. Use charger Dock 4 and finish with at least 2 energy.",
     hint: "Charge with C first, then deliver heavy A without extra carrying trips, and finally deliver C. Empty-handed steps still cost 1." },
   { id: "two-charging-stops", title: "Chain charging stops", targets: pair, charges: ["dock-4", "dock-5"],
     create: () => { const w = poweredRoom(9, true); return { ...w, docks: [...w.docks.map(d => d.charge ? { ...d, charge: { amount: 18, uses: 1 } } : d),
@@ -69,16 +69,16 @@ const specs: readonly Spec[] = [
     hint: "B to 3 opens the first gate; C to 4 opens the second. Charge A at 5, then retrieve it for Dock 1." },
   { id: "heavy-relay", title: "Budget a heavy relay", targets: relay, charges: ["dock-5"], reserve: 4, avoid: ["quiet-patch"],
     create: () => ({ ...relayRoom(28, true), docks: relayRoom(28, true).docks.map(d => d.charge ? { ...d, charge: { amount: 16, uses: 1 } } : d), zones: { "quiet-patch": [c(1, 3)] } }),
-    goal: "Finish heavy A on Dock 1, B on plate 3, C on plate 4. Use charger 5, keep 4 energy, and never enter quiet-patch, even during setup.",
+    goal: "Finish heavy A on Dock 1, B on plate 3, C on plate 4. Use charger 5. Finish with at least 4 energy. Never enter quiet-patch, even during setup.",
     hint: "Establish both plates before moving A to charger 5. Keep avoidance explicit and count heavy carrying steps at 2 energy." },
   { id: "relay-reassignment", title: "Reassign the relay", targets: swapped, charges: ["dock-5", "dock-7"], emptyDocks: ["dock-6"], reserve: 4, create: () => relayRoom(18, true, true),
-    goal: "Swap the plate operators: C must finish on Dock 3 and B on Dock 4. Deliver heavy A to Dock 1. Use both chargers 5 and 7, leave buffer 6 empty, and keep at least 4 energy.",
+    goal: "Swap the plate operators: C must finish on Dock 3 and B on Dock 4. Deliver heavy A to Dock 1. Use both chargers 5 and 7, leave buffer 6 empty, and finish with at least 4 energy.",
     hint: "C to charger 5; B to buffer 6; C to plate 3; B to plate 4; A to charger 7; then A to 1. Never remove the only powered plate before staging its replacement." },
   { id: "master-the-workshop", title: "Master the workshop", targets: swapped, charges: ["dock-5", "dock-7"], emptyDocks: ["dock-6"], reserve: 6,
     avoid: ["marked-strip", "quiet-patch"],
     create: () => ({ ...relayRoom(24, true, true), zones: { "marked-strip": [c(1, 0)], "quiet-patch": [c(0, 3)] } }),
     goal: "Final manifest: C powers plate 3, B powers plate 4, heavy A goes to Dock 1. Use both finite chargers 5 and 7; leave buffer 6 empty. Never enter marked-strip or quiet-patch. Finish with at least 6 energy.",
-    hint: "Stage C on charger 5, B on buffer 6, C on 3, B on 4, A on charger 7, then A on 1. Preserve both route restrictions and the energy reserve across every turn." },
+    hint: "Stage C on charger 5, B on buffer 6, C on 3, B on 4, A on charger 7, then A on 1. Follow both route restrictions on every turn and finish with at least 6 energy." },
 ];
 
 export const MECHANICS_LESSONS: readonly Lesson[] = specs.map((spec, i): Lesson => {

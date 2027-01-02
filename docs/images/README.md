@@ -9,6 +9,14 @@ These captures show Tiny Robot's original code-drawn artwork. They contain no pe
 
 Both captures are from October 29, 2026, Pacific time. They were copied without visual editing; no screenshot was generated or retouched to imply successful inference.
 
+## Level 4 replay captures
+
+Captured January 1, 2027 from the production PixiJS RoomScene at f9396d3, in offline headless Chrome with CPU SwiftShader. A separate harness adds the replay heading, prompt label and energy. These are unedited screenshots of reconstructed final boards, not captures of the original sessions. No inference ran during capture. Each uses repeat 1 of Qwen3 4B `s4-clear` from [the investigation](../level4-investigation.md), in trace order 0, 3 and 6.
+
+- [Original](level4-p6.png)
+- [First revision](level4-p7-1.png)
+- [Second revision](level4-p7-2.png)
+
 ## Native captures
 
 The following unedited window captures were taken October 30, 2026, Pacific time, from a source-built Windows review app with a separate application-data identity. They show real Gemma 4 E4B Vulkan inference through llama.cpp b11669, prompt `p6-puzzles-1`, and `compact/3`. The window title identifies the review build. They contain only deliberately entered demonstration instructions, not personal prompts.

@@ -1,3 +1,4 @@
+import { grammarRegex } from "../scripts/grammar-regex.ts";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -88,18 +89,6 @@ describe("reply parser", () => {
   });
 });
 
-// The compact grammar has no recursion, so expanding its rules into the root
-// gives a regex. Literals are escaped; character classes use the same syntax.
-const grammarRegex = (grammar: string): RegExp => {
-  const rules = new Map(grammar.trim().split("\n").map(line => {
-    const [name, body] = line.split(" ::= ");
-    return [name ?? "", body ?? ""] as const;
-  }));
-  const expand = (body: string): string => body.replace(/"((?:[^"\\]|\\.)*)"|\[(?:[^\]\\]|\\.)*\]|[A-Za-z][A-Za-z0-9-]*|\(|\s+/g,
-    (m, lit: string | undefined) => lit !== undefined ? lit.replace(/\\(.)/g, "$1").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-      : m.startsWith("[") ? m : m === "(" ? "(?:" : /^\s+$/.test(m) ? "" : `(?:${expand(rules.get(m) ?? `MISSING-${m}`)})`);
-  return new RegExp(`^${expand(rules.get("root") ?? "")}$`, "u");
-};
 const lessonObservation = (l: Lesson) => observe(l.info.create(), l.info.zoneDescriptions);
 
 describe("compact grammar", () => {
@@ -148,6 +137,24 @@ describe("compact grammar", () => {
     expect(options(["cube-b", "cube-a"])).not.toMatch(regex);
     expect(options(["cube-a", "cube-b", "dock-1", "dock-1"])).not.toMatch(regex);
   });
+  it("requires room order for generated ID lists even when the player names zones in reverse", () => {
+    const o = lessonObservation(mechanicsFixtures[9]!.lesson);
+    const instruction = "Walk to Dock 1 avoiding quiet-patch and marked-strip.";
+    const built = buildRequest({ observation: o, instruction, transcript: [] });
+    if (!built.ok) throw new Error(built.error);
+    const { grammar, messages } = built.request;
+    expect(messages[1]?.content).toContain(instruction);
+    const generated = grammarRegex(grammar);
+    const zones = ["marked-strip", "quiet-patch"];
+    const move = (ids: string[]) => JSON.stringify({ ...wirePlan, actions: [["move_to", "dock-1", ids]] });
+    expect(move(zones)).toMatch(generated);
+    expect(move([...zones].reverse())).not.toMatch(generated);
+    const options = (optionIds: string[]) => JSON.stringify({ kind: "clarify", question: "Which?", optionIds });
+    expect(options(["cube-a", "dock-1", "marked-strip", "gate-1"])).toMatch(generated);
+    expect(options(["cube-a", "dock-1", "gate-1", "marked-strip"])).not.toMatch(generated);
+    expect(messages[0]?.content).toContain("avoidZoneIds follows the zones array order");
+    expect(messages[0]?.content).toContain("optionIds follows cubes, docks, zones, then gates in their respective array order");
+  });
   it("admits only replies the parser accepts, in every lesson", () => {
     const texts = ["Fine.", " lead", "trail ", "\u2028x", "x\ty", "x\u0085y", "\ufeffx", "a\\b", "\"q\"", "é"];
     for (const lesson of [firstRoom, markedStrip, taskCard]) {
@@ -191,7 +198,7 @@ describe("request builder", () => {
   it("adds only public equipment rules and copies public equipment state through observe", () => {
     const lesson = mechanicsFixtures[9]!.lesson, w = lesson.info.create();
     const visible = observe(w, lesson.info.zoneDescriptions);
-    expect(EQUIPMENT_PROMPT).toBe("p7-small-steps-2");
+    expect(EQUIPMENT_PROMPT).toBe("p8-room-rules-1");
     expect(rulesFor(observation)).toBe(RULES);
     expect(rulesFor(visible)).toBe(RULES + MECHANIC_RULES);
     expect(visible.gates?.map(g => g.open)).toEqual([true, true]);
@@ -228,13 +235,31 @@ describe("request builder", () => {
   });
   it("repeats only what the observation already shows about the robot's hand and neighbors", () => {
     const held = { ...observation, robot: { cell: { x: 4, y: 3 }, holding: "cube-a" }, cubes: observation.cubes.map(c => c.id === "cube-a" ? { ...c, cell: null } : c) };
-    expect(statusLine(held)).toBe("The robot is already holding cube-a and is next to cube-b and dock-1. Do not pick up cube-a again.");
+    expect(statusLine(held)).toBe("The robot is holding cube-a and is next to cube-b and dock-1.");
     expect(statusLine({ ...observation, robot: { cell: { x: 2, y: 1 }, holding: null } })).toBe("The robot is holding nothing and is next to cube-a.");
   });
-  it("teaches single steps, held cubes and avoiding on every walk with examples the parser accepts", () => {
-    const o = observe({ ...createFirstRoom(), zones: { ZONE: [{ x: 0, y: 5 }] } }, {}), lists = RULES.match(/\[\[.*?\]\](?=[. ])/g) ?? [];
-    expect(lists).toHaveLength(6);
-    for (const list of lists) expect(parseReply(JSON.stringify({ kind: "plan", interpretation: "Example.", actions: JSON.parse(list.replaceAll("CUBE", "cube-a").replaceAll("DOCK", "dock-1")) }), o).ok).toBe(true);
+  it("describes action syntax and scope without coaching a delivery sequence", () => {
+    expect(RULES).toContain(`1 to ${LIMITS.actions} actions`);
+    expect(RULES).toContain("Only include actions the person requested");
+    expect(RULES).toContain("only on the walks covered by the instruction");
+    expect(RULES).toContain("Ask instead of guessing");
+    expect(RULES).toContain("An explicitly named absent target is unavailable");
+    expect(RULES + MECHANIC_RULES + PUZZLE_RULES).not.toMatch(/\[\[|four actions|every move_to|Check robot|Keep holding|Retrieve a|Inspect the current/);
+  });
+  it("states the simulator's adjacency, path tie breaks and energy rules", () => {
+    expect(RULES).toContain("zero steps and zero energy");
+    expect(RULES).toContain("neither requires a preceding move_to");
+    expect(RULES).toContain("lowest row, then lowest column");
+    expect(RULES).toContain("north, west, east, south");
+    expect(RULES).toContain("1 energy per step, or 2 while carrying a cube with moveCost 2");
+  });
+  it("gives one gate predicate and distinguishes placement from pickup and transfer", () => {
+    expect(MECHANIC_RULES).toContain("latch and latched are both true or cubes occupy plateId and every dock in requires");
+    expect(MECHANIC_RULES).toContain("close a gate on the robot");
+    expect(MECHANIC_RULES).not.toContain("Keep the plate occupied");
+    expect(PUZZLE_RULES).not.toContain("gate");
+    expect(PUZZLE_RULES).toContain("restricts placement only");
+    expect(PUZZLE_RULES).toContain("robot stays beside the sender");
   });
   it("never carries lesson goals, evaluator state or feedback", () => {
     const built = buildRequest({ observation, instruction: "Bring the cube to the dock.", transcript: [] });

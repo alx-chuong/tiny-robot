@@ -218,7 +218,7 @@ December 30, 2026. Three repeats, 120 attempts per model, prompt `p6-puzzles-1`,
 
 ### After the small-step rules
 
-The shared rules now say to do only what was asked, show single-action examples, and ask for avoided zones on every walk. One plain line before the instruction repeats what the robot holds and what it stands next to; it comes only from the observation. Wording was chosen on separate practice prompts in other rooms, not on this test. The first version (`p7-small-steps-1`) made Qwen3 4B skip pick-ups in level 4, so the examples were reordered (`p7-small-steps-2`) and both models were run again.
+These runs tested the historical p7 rules. They instructed the robot to do only what was asked, showed single-action examples, and requested avoidance on every walk. A line derived from the observation repeated what the robot held and stood next to. [The current p8 rules](campaign-capability.md#follow-up-in-source) omit those examples and follow the player's stated avoidance scope. Wording was chosen on separate practice prompts in other rooms, not on this test. The first version (`p7-small-steps-1`) made Qwen3 4B skip pick-ups in level 4, so the examples were reordered (`p7-small-steps-2`) and both models were run again.
 
 | Goal met, 30 attempts each | 2B before | 2B, version 1 | 2B, version 2 | 4B before | 4B, version 1 | 4B, version 2 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -228,7 +228,7 @@ The shared rules now say to do only what was asked, show single-action examples,
 | One step | 50% | 70% | 63% | 57% | 100% | 100% |
 
 - **Qwen3 4B now follows single steps,** every time and without repeats.
-- **Level 4 got worse for Qwen3 4B.** Its one clear wording went from 3 of 3 to 0 of 3: the robot now reads that sentence backwards and picks Dock 1. Similar practice sentences succeeded 12 of 12, so tuning stopped there rather than fit this sentence.
+- **Level 4 got worse for Qwen3 4B.** Its one clear wording went from 3 of 3 to 0 of 3. Similar practice sentences succeeded 12 of 12, so tuning stopped there rather than fit this sentence. The [offline replay](level4-investigation.md) found that revision 2 picked Dock 1 on each first turn, then named Dock 2 but omitted pickup on every retry. The reason for the first choice remains open.
 - **Qwen3.5 2B gained on single steps but still fails the 90% bar.** With strict prompts it wins 18 of 18 in rooms without forbidden zones and 3 of 12 in rooms with them (6 of 12 before).
 - **Conditions:** a game was using the graphics card and the page was not always visible during the version 2 runs, so their reply times are not comparable.
 - **Not rechecked:** the desktop app shares these rules, and neither it nor the frozen main set has been run with them.

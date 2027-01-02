@@ -24,6 +24,15 @@ const turn = (s: Attempt, raw: string, n: number) => {
 };
 const fresh = () => createAttempt(createFirstRoom(), {}, "m1");
 
+it("describes all campaign reserves as finish requirements", () => {
+  const reserves = LESSONS.filter(({ info }) => /(?:keep|at least) \d+(?: of \d+)? energy/i.test(info.goal));
+  expect(reserves).toHaveLength(59);
+  for (const { info } of reserves) {
+    expect.soft(info.goal, `Level ${info.number}`).toMatch(/finish with at least \d+(?: of \d+)? energy/i);
+    if (info.number === 28 || info.number === 88) expect(info.goal).toContain("Finish with at least 4 energy.");
+  }
+});
+
 describe("score", () => {
   it("rewards fewer turns and scales by multiplier", () => {
     expect([1, 2, 3, 4, 5, 6, 9].map(t => turnScore(t, 1))).toEqual([1000, 800, 600, 400, 200, 100, 100]);

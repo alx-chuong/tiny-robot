@@ -38,13 +38,15 @@ flowchart TD
 
 The model receives structured room data, not pixels. Prompting does not train its weights. Each turn starts with the current room and the player's new instruction; clarification exchanges remain within that turn.
 
-Replies have three forms: a plan, a clarification question, or an inability response. The current transport uses `compact/3` action tuples and prompt `p7-small-steps-2`. `parseReply` validates untrusted output before converting it to domain actions. Bounds include twelve actions per plan and bounded text, conversation, and output size.
+Replies have three forms: a plan, a clarification question, or an inability response. The current transport uses `compact/3` action tuples and prompt `p8-room-rules-1`. `parseReply` validates untrusted output before converting it to domain actions. Bounds include twelve actions per plan and bounded text, conversation, and output size.
 
-The only actions are `move_to`, `pick_up`, and `place`. A stable breadth-first search chooses a legal approach route. A model-supplied avoidance list applies to that movement; the simulator does not silently add private goal constraints or repair a bad plan. Walls, occupancy, gates, directional entry, and energy are enforced by the simulator.
+The only actions are `move_to`, `pick_up`, and `place`. Breadth-first search explores north, west, east, then south. Among equally near legal approach cells, the lowest row wins, then the lowest column. Starting adjacent costs zero movement. A model-supplied avoidance list applies to that movement; the simulator does not silently add private goal constraints or repair a bad plan. Walls, occupancy, gates, directional entry, and energy are enforced by the simulator.
 
 ## Equipment and partial progress
 
 Movement usually costs one energy per cell; carrying a heavy cube costs two. Pickup and placement cost one each. An unaffordable step never commits. Already executed steps remain visible after a later failure or Stop.
+
+A gate opens when its primary plate and all additional required plates are occupied together. A memory gate stays open after activation. Pickup fails if it would close a gate on the robot. Socket keys apply only to placement.
 
 Placement can consume a finite charger, power a plate, latch a memory gate, or transfer a cube to a receiver. Transfer occupancy and key checks happen before any effect commits. A failed placement cannot partially consume charge, spend energy, move a cube, or change a gate.
 
@@ -62,7 +64,7 @@ The native store exposes four records: sessions, progress, settings, and compari
 
 The desktop identifier `com.geckoroad.tinyrobot` determines the app-data locations. Keep it stable when updating the independent project; a different identifier uses separate model and save directories.
 
-New turns store model and generation settings. A comparison reconstructs a turn's starting room and supplied context, then runs revised wording or another installed model. Comparison progress is separate and never updates live best scores. Older records replay, but exact new comparisons require compatible current prompt/decoding settings.
+New turns store model and generation settings. A comparison reconstructs a turn's starting room and supplied context, then runs revised wording or another installed model. Comparison progress is separate and never updates live best scores. Older records (including p7) replay, but exact new comparisons require compatible current prompt/decoding settings.
 
 Changing models starts a fresh lesson; recovery of the same model preserves progress. There is one active generation and one loaded model at a time. Operation IDs and request tickets prevent stale replies or cancellation from targeting a newer operation.
 
